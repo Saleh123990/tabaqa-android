@@ -71,8 +71,9 @@ class TabaaApp : Application() {
         MonitorService.on?.refresh(m)
         if (a.state.isEmpty() || a.file != b.file || !store.follow) return
         val f = b.file.substringAfterLast('/').removeSuffix(".gcode")
+        if (a.paused && b.printing) getSystemService(NotificationManager::class.java).cancel(2) // "paused" is over
         when {
-            a.active && b.state == "complete" -> tell(tr("اكتملت الطباعة", "Print finished"), "$f، ${time(b.total)}")
+            a.active && b.state == "complete" -> tell(tr("اكتملت الطباعة", "Print finished"), tr("خلال ${time(b.total)}: $f", "In ${time(b.total)}: $f"))
             a.active && b.state == "error" -> tell(tr("توقفت الطباعة بسبب خطأ", "The print stopped with an error"), b.message.ifEmpty { f })
             a.printing && b.paused -> tell(if (b.filament == false) tr("انتهى الفتيل، الطباعة متوقفة", "Out of filament, print paused") else tr("الطباعة متوقفة مؤقتاً", "Print paused"), f)
             a.active && b.klippy == "shutdown" && a.klippy == "ready" -> tell(tr("الطابعة أوقفت نفسها", "The printer shut down"), b.message)

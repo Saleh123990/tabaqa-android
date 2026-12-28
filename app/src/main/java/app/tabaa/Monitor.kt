@@ -34,7 +34,7 @@ class Runner(val m: Moonraker, private val say: (String) -> Unit) { operator fun
     val s = m.s; val run = remember(m) { Runner(m, say) }; var stop by remember { mutableStateOf(false) }; var halt by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), Arrangement.spacedBy(14.dp)) {
         if (m.link == Moonraker.Link.OFFLINE) Note(m.error.ifEmpty { tr("لا أصل إلى الطابعة. تأكد أنها تعمل وأنك على نفس الشبكة.", "Cannot reach the printer. Check that it is on and on the same network.") }, true, tr("حاول الآن", "Try now")) { m.retry() }
-        if (m.link == Moonraker.Link.ONLINE && s.klippy.isNotEmpty() && s.klippy != "ready") Note(if (s.klippy == "startup") tr("الطابعة تبدأ التشغيل", "The printer is starting") else s.message.lineSequence().firstOrNull { it.isNotBlank() } ?: tr("Klipper متوقف", "Klipper is stopped"), s.klippy != "startup", if (s.klippy == "startup") null else tr("إعادة تشغيل", "Restart")) { run { call("printer.firmware_restart") } }
+        if (m.link == Moonraker.Link.ONLINE && s.klippy.isNotEmpty() && s.klippy != "ready") Note(if (s.klippy == "startup") tr("الطابعة تبدأ التشغيل", "The printer is starting") else s.message.lineSequence().firstOrNull { it.isNotBlank() && it.trim() != "Printer is ready" } ?: tr("Klipper متوقف", "Klipper is stopped"), s.klippy != "startup", if (s.klippy == "startup") null else tr("إعادة تشغيل", "Restart")) { run { call("printer.firmware_restart") } }
         if (s.filament == false) Note(tr("لا يوجد فتيل في الحساس", "The sensor sees no filament"), true)
         Stage(m)
         if (s.active || s.state == "complete" && s.file.isNotEmpty()) Job(m, run) { stop = true }
@@ -125,8 +125,8 @@ class Runner(val m: Moonraker, private val say: (String) -> Unit) { operator fun
                 line(a, { it.nozzle }); line(b, { it.bed })
             } }
         if (!s.active) Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-            listOf(Triple("PLA", 220, 60), Triple("PETG", 240, 75), Triple("TPU", 220, 50)).forEach { (n, e, b) -> AssistChip({ run { heat("extruder", e); heat("heater_bed", b) } }, { Text(tr("سخّن لـ $n", "Heat for $n")) }) }
             if (s.nozzleTarget + s.bedTarget > 0) AssistChip({ run { heat("extruder", 0); heat("heater_bed", 0) } }, { Text(tr("برّد", "Cool down")) })
+            listOf(Triple("PLA", 220, 60), Triple("PETG", 240, 75), Triple("TPU", 220, 50)).forEach { (n, e, b) -> AssistChip({ run { heat("extruder", e); heat("heater_bed", b) } }, { Text(tr("سخّن لـ $n", "Heat for $n")) }) }
         }
     }
     if (ask.isNotEmpty()) { val e = ask == "extruder"; Number(if (e) tr("حرارة الفوهة", "Nozzle temperature") else tr("حرارة السرير", "Bed temperature"), (if (e) s.nozzleTarget else s.bedTarget).toInt().toString(), "°C", (if (e) listOf(0, 200, 220, 240) else listOf(0, 50, 60, 75)).map { (if (it == 0) tr("إطفاء", "Off") else deg(it.toDouble())) to "$it" }, { ask = "" }) { v -> val t = v.toDouble().toInt().coerceIn(0, if (e) 300 else 120); run { heat(if (e) "extruder" else "heater_bed", t) } } }

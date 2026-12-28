@@ -17,8 +17,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.*
 import java.io.IOException
@@ -42,7 +44,7 @@ private val GROUPS = listOf(
     val c = LocalContext.current; val dark = isSystemInDarkTheme(); val view = remember(p) { View3D(c, p) }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(p::open) }
     val pick = { open.launch(arrayOf("*/*")) }
-    var face by remember { mutableStateOf(false) }; var sheet by remember { mutableStateOf(false) }; var tool by remember { mutableStateOf("") }; var choose by remember { mutableStateOf(false) }
+    var face by remember { mutableStateOf(false) }; var sheet by remember { mutableStateOf(false) }; var tool by remember { mutableStateOf("") }; var choose by remember { mutableStateOf(false) }; var panel by remember { mutableIntStateOf(0) }
     DisposableEffect(view) { p.picture = view::picture; view.onResume(); onDispose { p.picture = null; view.onPause() } }
     val r = p.result; var layer by remember(r) { mutableIntStateOf((r?.preview?.z?.size ?: 1) - 1) }; var hidden by remember { mutableStateOf(emptySet<Int>()) }
     // anything the picture depends on
@@ -54,9 +56,9 @@ private val GROUPS = listOf(
     if (!p.ready) { Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }; return }
     if (p.machine == null) { MachineSetup(p, app); return }
 
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            AndroidView({ view }, Modifier.fillMaxSize())
+    BoxWithConstraints(Modifier.fillMaxSize()) { val wide = maxWidth > maxHeight && maxHeight < 700.dp; val side = min(400.dp, maxWidth / 2) // a phone on its side: the settings go next to the picture
+        AndroidView({ view }, Modifier.fillMaxSize().padding(end = if (wide) side else 0.dp))
+        Box(Modifier.padding(end = if (wide) side else 0.dp, bottom = if (wide) 0.dp else with(LocalDensity.current) { panel.toDp() }).fillMaxSize().onSizeChanged { view.free = it.height; view.requestRender() }) {
             if (p.items.isEmpty() && p.busy == null) Column(Modifier.align(Alignment.Center).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(tr("افتح ملف القطعة لتبدأ", "Open a part to begin"), style = MaterialTheme.typography.titleLarge); Text("STL, 3MF, OBJ", color = soft); Button(pick, Modifier.height(52.dp)) { Icon(Icons.Rounded.FolderOpen, null); Spacer(Modifier.width(8.dp)); Text(tr("اختيار ملف", "Choose a file")) } }
             Row(Modifier.align(Alignment.TopStart).padding(12.dp), Arrangement.spacedBy(8.dp)) {
@@ -69,7 +71,7 @@ private val GROUPS = listOf(
             if (r != null && r.preview.z.isNotEmpty()) Column(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).fillMaxHeight(.82f).width(56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("${layer + 1}", style = MaterialTheme.typography.labelLarge); Ltr { Upright(layer.toFloat(), (r.preview.z.size - 1).coerceAtLeast(1).toFloat(), Modifier.weight(1f)) { layer = it.roundToInt() } }; Text("${n1(r.preview.z[layer.coerceIn(r.preview.z.indices)].toDouble())} ${tr("مم", "mm")}", style = MaterialTheme.typography.labelSmall) }
         }
-        Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.spacedBy(10.dp)) {
+        Surface((if (wide) Modifier.align(Alignment.CenterEnd).width(side).fillMaxHeight() else Modifier.align(Alignment.BottomCenter).fillMaxWidth()).onSizeChanged { panel = it.height }, color = MaterialTheme.colorScheme.surfaceContainer) { Column((if (wide) Modifier.verticalScroll(rememberScrollState()) else Modifier).fillMaxWidth().padding(vertical = 10.dp), Arrangement.spacedBy(10.dp)) {
             val busy = p.busy; val sel = p.selected
             if (busy != null) Row(Modifier.padding(horizontal = 16.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(if (p.percent > 0) "$busy ${p.percent}%" else busy, style = MaterialTheme.typography.titleSmall); Spacer(Modifier.height(8.dp)); if (p.percent > 0) LinearProgressIndicator({ p.percent / 100f }, Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth()) }; if (p.percent > 0) TextButton({ p.cancel() }) { Text(tr("إلغاء", "Cancel")) } }
             else if (r != null) Ready(p, r, app, hidden, { hidden = it }, say, monitor)

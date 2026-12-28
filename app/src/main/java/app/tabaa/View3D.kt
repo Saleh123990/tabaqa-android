@@ -21,7 +21,10 @@ val ROLES = mapOf(2 to 0xFFE8743B, 1 to 0xFFF2B84B, 3 to 0xFF3F6FD8, 4 to 0xFFB0
 @SuppressLint("ViewConstructor")
 class View3D(c: Context, val plate: Plate) : GLSurfaceView(c), GLSurfaceView.Renderer {
     private var yaw = -35f; private var pitch = 32f; private var dist = 420f; private var cx = 0f; private var cy = 0f; private var cz = 20f
-    private var w = 1; private var h = 1
+    @Volatile private var w = 1; @Volatile private var full = 1
+    /** Height that the panel below leaves free. The surface itself never changes size: resizing a GLSurfaceView while it draws can lock up the app for good. */
+    @Volatile var free = 0
+    private val h get() = if (free in 1..full) free else full
     private var bedFor = floatArrayOf()
     @Volatile var layer = Int.MAX_VALUE
     @Volatile var hidden = emptySet<Int>()
@@ -65,7 +68,7 @@ class View3D(c: Context, val plate: Plate) : GLSurfaceView(c), GLSurfaceView.Ren
     private fun direct(f: FloatArray) = ByteBuffer.allocateDirect(f.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().apply { put(f); position(0) }
     private fun buffer(f: FloatArray): Int { val b = IntArray(1); glGenBuffers(1, b, 0); glBindBuffer(GL_ARRAY_BUFFER, b[0]); glBufferData(GL_ARRAY_BUFFER, f.size * 4, direct(f), GL_STATIC_DRAW); return b[0] }
     private fun vao(b: Int): Int { val v = IntArray(1); glGenVertexArrays(1, v, 0); glBindVertexArray(v[0]); glBindBuffer(GL_ARRAY_BUFFER, b); glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, false, 0, 0); glBindVertexArray(0); return v[0] }
-    override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) { w = width; h = height }
+    override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) { w = width; full = height }
 
     private fun bed() {
         val b = plate.bed; val key = b + (if (plate.round) 1f else 0f); if (key.contentEquals(bedKey)) return; bedKey = key
@@ -80,7 +83,7 @@ class View3D(c: Context, val plate: Plate) : GLSurfaceView(c), GLSurfaceView.Ren
 
     private fun camera(aspect: Float) {
         val b = plate.bed
-        if (!b.contentEquals(bedFor)) { bedFor = b; cx = (b[0] + b[2]) / 2; cy = (b[1] + b[3]) / 2; cz = 15f; dist = max(b[2] - b[0], b[3] - b[1]) * 1.75f }
+        if (!b.contentEquals(bedFor)) { bedFor = b; cx = (b[0] + b[2]) / 2; cy = (b[1] + b[3]) / 2; cz = 15f; dist = max(b[2] - b[0], b[3] - b[1]) * 2.2f }
         val fov = 38f * (if (aspect < 1) min(1.9f, 0.85f / aspect).coerceAtLeast(1f) else 1f)
         Matrix.perspectiveM(proj, 0, fov, aspect, dist / 60, dist * 8)
         look(yaw, pitch, dist, cx, cy, cz)
@@ -92,7 +95,7 @@ class View3D(c: Context, val plate: Plate) : GLSurfaceView(c), GLSurfaceView.Ren
     }
 
     override fun onDrawFrame(gl: GL10?) {
-        glViewport(0, 0, w, h); if (dark) glClearColor(.075f, .098f, .19f, 1f) else glClearColor(.89f, .91f, .95f, 1f)
+        val h = h; glViewport(0, full - h, w, h); if (dark) glClearColor(.075f, .098f, .19f, 1f) else glClearColor(.89f, .91f, .95f, 1f)
         glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT); glEnable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE)
         bed(); camera(w.toFloat() / h)
         glUseProgram(pFlat); glUniformMatrix4fv(glGetUniformLocation(pFlat, "vp"), 1, false, vp, 0); val c = glGetUniformLocation(pFlat, "c")
@@ -120,7 +123,7 @@ class View3D(c: Context, val plate: Plate) : GLSurfaceView(c), GLSurfaceView.Ren
         if (segFor !== p) {
             if (segBuf != 0) glDeleteBuffers(1, intArrayOf(segBuf), 0)
             val b = IntArray(1); glGenBuffers(1, b, 0); segBuf = b[0]; glBindBuffer(GL_ARRAY_BUFFER, segBuf); val d = p.data.duplicate(); d.position(0); glBufferData(GL_ARRAY_BUFFER, p.total * 24, d, GL_STATIC_DRAW)
-            val v = IntArray(1); glGenVertexArrays(1, v, 0); segVao = v[0]; segFor = p
+            val v = IntArray(1); glGenVertexArrays(1, v, 0); segVao = v[0]; segFor = p; layer = Int.MAX_VALUE
         }
         glUseProgram(pSeg); glUniformMatrix4fv(glGetUniformLocation(pSeg, "vp"), 1, false, vp, 0)
         val col = FloatArray(80) { .6f }; for ((k, c) in ROLES) { col[k * 4] = (c shr 16 and 255) / 255f; col[k * 4 + 1] = (c shr 8 and 255) / 255f; col[k * 4 + 2] = (c and 255) / 255f; col[k * 4 + 3] = if (k in hidden) 0f else 1f }
