@@ -116,10 +116,10 @@ class Runner(val m: Moonraker, private val say: (String) -> Unit) { operator fun
 @Composable private fun Heat(m: Moonraker, run: Runner) { val s = m.s; var ask by remember { mutableStateOf("") }
     Panel(tr("الحرارة", "Heat")) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Temp(tr("الفوهة", "Nozzle"), s.nozzle, s.nozzleTarget, MaterialTheme.colorScheme.tertiary, Modifier.weight(1f)) { ask = "extruder" }
-            Temp(tr("السرير", "Bed"), s.bed, s.bedTarget, MaterialTheme.colorScheme.secondary, Modifier.weight(1f)) { ask = "heater_bed" }
+            Temp(tr("الفوهة", "Nozzle"), s.nozzle, s.nozzleTarget, hot, Modifier.weight(1f)) { ask = "extruder" }
+            Temp(tr("السرير", "Bed"), s.bed, s.bedTarget, good, Modifier.weight(1f)) { ask = "heater_bed" }
         }
-        if (m.history.size > 10) { val a = MaterialTheme.colorScheme.tertiary; val b = MaterialTheme.colorScheme.secondary; val g = MaterialTheme.colorScheme.outlineVariant
+        if (m.history.size > 10) { val a = hot; val b = good; val g = MaterialTheme.colorScheme.outlineVariant
             Canvas(Modifier.fillMaxWidth().height(84.dp)) { val h = m.history.toList(); val top = max(60f, h.maxOf { max(it.nozzle, it.bed) } * 1.1f); for (it in listOf(.5f, 1f)) { drawLine(g, Offset(0f, size.height * it), Offset(size.width, size.height * it)) }
                 fun line(c: Color, f: (Sample) -> Float) = drawPath(Path().apply { h.forEachIndexed { i, x -> val px = size.width * i / (h.size - 1); val py = size.height * (1 - f(x) / top); if (i == 0) moveTo(px, py) else lineTo(px, py) } }, c, style = Stroke(2.dp.toPx(), join = StrokeJoin.Round))
                 line(a, { it.nozzle }); line(b, { it.bed })

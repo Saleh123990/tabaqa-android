@@ -17,6 +17,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -29,25 +30,31 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import java.io.IOException
 import java.util.UUID
 
+/** Keeps the parts on the bed when Android rebuilds the screen, as it does when the wallpaper's colours change. */
+class Work(app: android.app.Application) : androidx.lifecycle.AndroidViewModel(app) { val plate = Plate(app, (app as TabaaApp).store, viewModelScope) }
+
 class MainActivity : ComponentActivity() {
     private val app get() = application as TabaaApp
-    private lateinit var plate: Plate
+    private val plate get() = androidx.lifecycle.ViewModelProvider(this)[Work::class.java].plate
     private var tab by mutableIntStateOf(0)
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b); enableEdgeToEdge()
-        plate = Plate(applicationContext, app.store, lifecycleScope); tab = b?.getInt("tab") ?: 0
+        tab = b?.getInt("tab") ?: 0
         if (b == null) incoming(intent)
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
-        setContent { Theme { Root(app, plate, tab) { tab = it } } }
+        setContent { Theme(app.store) { Root(app, plate, tab) { tab = it } } }
     }
     override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putInt("tab", tab) }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); incoming(i) }
@@ -67,7 +74,7 @@ class MainActivity : ComponentActivity() {
             if (settings) { IconButton({ settings = false }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("رجوع", "Back")) }; Text(tr("الإعدادات", "Settings"), style = MaterialTheme.typography.titleLarge) }
             else {
                 Row(Modifier.weight(1f).clip(MaterialTheme.shapes.small).clickable(m != null) { list = true }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (m != null) { Box(Modifier.size(10.dp).background(when (m.link) { Moonraker.Link.ONLINE -> if (m.s.klippy == "ready") MaterialTheme.colorScheme.secondary else GOLD; Moonraker.Link.CONNECTING -> GOLD; else -> MaterialTheme.colorScheme.error }, CircleShape)); Spacer(Modifier.width(10.dp)) }
+                    if (m != null) { Box(Modifier.size(10.dp).background(when (m.link) { Moonraker.Link.ONLINE -> if (m.s.klippy == "ready") good else GOLD; Moonraker.Link.CONNECTING -> GOLD; else -> MaterialTheme.colorScheme.error }, CircleShape)); Spacer(Modifier.width(10.dp)) }
                     Text(m?.p?.name ?: tr("طبعة", "Tabaa"), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false)); if (store.printers.size > 1) Icon(Icons.Rounded.ExpandMore, null)
                     if (m != null) { Spacer(Modifier.width(10.dp)); Text(word(m), color = soft) } }
                 IconButton({ settings = true }) { Icon(Icons.Rounded.Settings, tr("الإعدادات", "Settings")) } } }
@@ -117,6 +124,11 @@ private fun word(m: Moonraker) = when { m.link == Moonraker.Link.CONNECTING -> t
         IconButton(del) { Icon(Icons.Rounded.DeleteOutline, tr("حذف", "Delete"), tint = soft) } }
 }
 
+@Composable private fun Swatch(name: String, wallpaper: Boolean, s: Store, m: Modifier) { val c = LocalContext.current; val dark = LocalDark.current; val on = s.wallpaper == wallpaper; val k = remember(LocalConfiguration.current, dark, wallpaper) { colors(c, dark, wallpaper, false) }
+    Column(m.clip(MaterialTheme.shapes.medium).border(if (on) 2.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium).selectable(on, role = Role.RadioButton) { s.wallpaper = wallpaper }.padding(12.dp), Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().height(34.dp).clip(MaterialTheme.shapes.small)) { listOf(k.primary, k.secondaryContainer, k.tertiary, k.background).forEach { Box(Modifier.weight(1f).fillMaxHeight().background(it)) } }
+        Text(name, style = MaterialTheme.typography.labelLarge) } }
+
 @Composable fun SettingsPage(app: TabaaApp) { val c = LocalContext.current; val s = app.store; var edit by remember { mutableStateOf<Printer?>(null) }; var add by remember { mutableStateOf(false) }; var text by remember { mutableStateOf("") }; var drop by remember { mutableStateOf<Printer?>(null) }
     if (add) { BackHandler { add = false }; AddPrinter(app) { add = false }; return }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(14.dp)) {
@@ -124,6 +136,11 @@ private fun word(m: Moonraker) = when { m.link == Moonraker.Link.CONNECTING -> t
         Panel(tr("الإشعارات", "Notifications")) {
             Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(tr("متابعة الطباعة والتطبيق مغلق", "Follow prints while the app is closed")); Text(tr("يظهر التقدم في الإشعارات، وينبهك عند الانتهاء أو التوقف", "Shows progress, and tells you when it ends or stops"), color = soft, style = MaterialTheme.typography.bodySmall) }; Switch(s.follow, { s.follow = it }) }
             if (!c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName)) OutlinedButton({ try { c.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: Exception) {} }) { Text(tr("منع الجوال من إيقاف المتابعة", "Stop the phone from pausing it")) } }
+        Panel(tr("السمة", "Theme")) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("" to tr("مثل الجوال", "Phone's"), "light" to tr("فاتحة", "Light"), "dark" to tr("داكنة", "Dark")).forEach { (k, n) -> FilterChip(s.theme == k, { s.theme = k }, { Text(n) }) } }
+            if (canWallpaper) { Text(tr("الألوان", "Colours")); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Swatch(tr("طبعة", "Tabaa"), false, s, Modifier.weight(1f)); Swatch("Material You", true, s, Modifier.weight(1f)) }
+                Text(tr("Material You يأخذ الألوان من خلفية جوالك.", "Material You takes its colours from your wallpaper."), color = soft, style = MaterialTheme.typography.bodySmall) }
+            if (LocalDark.current) Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(tr("خلفية سوداء تماماً", "Pure black background")); Text(tr("توفر البطارية في شاشات OLED", "Saves battery on OLED screens"), color = soft, style = MaterialTheme.typography.bodySmall) }; Switch(s.black, { s.black = it }) } }
         Panel(tr("اللغة", "Language")) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("" to tr("لغة الجوال", "Phone's"), "ar" to "العربية", "en" to "English").forEach { (k, n) -> var now by remember { mutableStateOf(s.language) }; LaunchedEffect(arabic) { now = s.language }; FilterChip(now == k, { s.language = k; now = k }, { Text(n) }) } } }
         Panel(tr("عن التطبيق", "About")) { Text("${tr("طبعة", "Tabaa")} ${BuildConfig.VERSION_NAME}"); Text(tr("التقطيع بمحرك OrcaSlicer 2.5.5 وملفات طابعاته، وهو برنامج حر برخصة AGPL-3.0 مبني على Bambu Studio وPrusaSlicer وSlic3r. لذلك هذا التطبيق أيضاً برخصة AGPL-3.0. ليس تطبيقاً رسمياً من OrcaSlicer.", "Slicing uses the engine and printer presets of OrcaSlicer 2.5.5, free software under AGPL-3.0 built on Bambu Studio, PrusaSlicer and Slic3r. This app is therefore AGPL-3.0 too. It is not an official OrcaSlicer app."), color = soft)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { (c.assets.list("licenses") ?: emptyArray()).forEach { f -> TextButton({ text = f }) { Text(f.removeSuffix(".txt")) } }; TextButton({ c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/OrcaSlicer/OrcaSlicer/tree/v2.5.5"))) }) { Text(tr("مصدر OrcaSlicer", "OrcaSlicer source")) } } }

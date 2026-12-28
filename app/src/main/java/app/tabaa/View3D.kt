@@ -6,6 +6,7 @@ import android.opengl.GLES30.*
 import android.opengl.GLSurfaceView
 import android.opengl.Matrix
 import android.view.MotionEvent
+import androidx.compose.ui.graphics.Color
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.WeakHashMap
@@ -28,7 +29,7 @@ class View3D(c: Context, val plate: Plate) : GLSurfaceView(c), GLSurfaceView.Ren
     private var bedFor = floatArrayOf()
     @Volatile var layer = Int.MAX_VALUE
     @Volatile var hidden = emptySet<Int>()
-    @Volatile var dark = false
+    @Volatile var scene = listOf(Color(0xFFE3E8F2), Color(0xFFFBFBFF), Color(0xFFCCD4E6)) // behind the bed, the bed, its lines
     var facePick: ((FloatArray) -> Unit)? = null
     private val proj = FloatArray(16); private val view = FloatArray(16); private val vp = FloatArray(16)
 
@@ -95,13 +96,13 @@ class View3D(c: Context, val plate: Plate) : GLSurfaceView(c), GLSurfaceView.Ren
     }
 
     override fun onDrawFrame(gl: GL10?) {
-        val h = h; glViewport(0, full - h, w, h); if (dark) glClearColor(.075f, .098f, .19f, 1f) else glClearColor(.89f, .91f, .95f, 1f)
+        val h = h; glViewport(0, full - h, w, h); val (back, plane, lines) = scene; glClearColor(back.red, back.green, back.blue, 1f)
         glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT); glEnable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE)
         bed(); camera(w.toFloat() / h)
         glUseProgram(pFlat); glUniformMatrix4fv(glGetUniformLocation(pFlat, "vp"), 1, false, vp, 0); val c = glGetUniformLocation(pFlat, "c")
-        if (dark) glUniform4f(c, .13f, .165f, .29f, 1f) else glUniform4f(c, .985f, .985f, 1f, 1f)
+        glUniform4f(c, plane.red, plane.green, plane.blue, 1f)
         glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(2f, 2f); glBindVertexArray(bedVao[0]); glDrawArrays(GL_TRIANGLES, 0, bedN[0]); glDisable(GL_POLYGON_OFFSET_FILL)
-        if (dark) glUniform4f(c, .23f, .28f, .43f, 1f) else glUniform4f(c, .80f, .83f, .90f, 1f)
+        glUniform4f(c, lines.red, lines.green, lines.blue, 1f)
         glBindVertexArray(bedVao[1]); glDrawArrays(GL_LINES, 0, bedN[1])
         val r = plate.result
         if (r != null) segments(r.preview) else parts(false)

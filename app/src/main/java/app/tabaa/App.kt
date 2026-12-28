@@ -36,6 +36,14 @@ class Store(c: Context) {
     var language: String get() = p.getString("language", "") ?: ""; set(v) { p.edit().putString("language", v).apply(); arabic = if (v.isEmpty()) Locale.getDefault().language == "ar" else v == "ar" }
     private var _follow by mutableStateOf(p.getBoolean("follow", true))
     var follow: Boolean get() = _follow; set(v) { _follow = v; p.edit().putBoolean("follow", v).apply() }
+    private var _theme by mutableStateOf(p.getString("theme", "") ?: "")
+    /** "" follows the phone, or "light" or "dark". */
+    var theme: String get() = _theme; set(v) { _theme = v; p.edit().putString("theme", v).apply() }
+    private var _wallpaper by mutableStateOf(p.getBoolean("wallpaper", false))
+    /** Material You: colours from the phone's wallpaper, Android 12 and later. */
+    var wallpaper: Boolean get() = _wallpaper; set(v) { _wallpaper = v; p.edit().putBoolean("wallpaper", v).apply() }
+    private var _black by mutableStateOf(p.getBoolean("black", false))
+    var black: Boolean get() = _black; set(v) { _black = v; p.edit().putBoolean("black", v).apply() }
     init { language = language }
     fun put(x: Printer) { save(if (printers.any { it.id == x.id }) printers.map { if (it.id == x.id) x else it } else printers + x); if (current.isEmpty()) use(x.id) }
     fun drop(id: String) { save(printers.filter { it.id != id }); if (current == id) use(printers.firstOrNull()?.id ?: "") }

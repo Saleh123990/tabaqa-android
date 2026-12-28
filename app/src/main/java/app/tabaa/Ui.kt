@@ -1,5 +1,11 @@
 package app.tabaa
 
+import android.annotation.SuppressLint
+import android.content.Context
+import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,7 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.*
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.input.KeyboardType
@@ -27,11 +33,27 @@ private val Dark = darkColorScheme(primary = Color(0xFFB9C7FF), onPrimary = Colo
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
 private val Alexandria = FontFamily(listOf(300, 400, 500, 600, 700).map { Font(R.font.alexandria, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it))) })
 
-@Composable fun Theme(content: @Composable () -> Unit) {
+val LocalDark = staticCompositionLocalOf { false }
+/** Colours with a meaning: they stay the same whatever the wallpaper is. */
+val hot @Composable get() = if (LocalDark.current) GOLD else HEAT
+val good @Composable get() = if (LocalDark.current) Color(0xFF5CCBBC) else SEA
+
+val canWallpaper = Build.VERSION.SDK_INT >= 31
+@SuppressLint("NewApi")
+fun colors(c: Context, dark: Boolean, wallpaper: Boolean, black: Boolean): ColorScheme {
+    val s = when { !wallpaper || !canWallpaper -> if (dark) Dark else Light; dark -> dynamicDarkColorScheme(c)
+        // like our own light colours: white panels on a tinted page
+        else -> dynamicLightColorScheme(c).let { it.copy(background = it.surfaceContainer, surface = it.surfaceContainer, surfaceContainer = it.surfaceContainerLowest, surfaceContainerLow = it.surfaceContainerLowest, surfaceContainerHigh = it.surfaceContainerLowest) } }
+    return if (dark && black) s.copy(background = Color.Black, surface = Color.Black) else s
+}
+@Composable fun Theme(store: Store, content: @Composable () -> Unit) {
+    val c = LocalContext.current; val conf = LocalConfiguration.current; val dark = when (store.theme) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
+    val scheme = remember(conf, dark, store.wallpaper, store.black) { colors(c, dark, store.wallpaper, store.black) }
+    LaunchedEffect(dark) { val bars = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { dark }; (c as? ComponentActivity)?.enableEdgeToEdge(bars, bars) }
     fun t(size: Int, line: Int, w: Int) = TextStyle(fontFamily = Alexandria, fontSize = size.sp, lineHeight = line.sp, fontWeight = FontWeight(w), fontFeatureSettings = "tnum")
-    MaterialTheme(if (isSystemInDarkTheme()) Dark else Light, typography = Typography(displayMedium = t(46, 52, 600), headlineSmall = t(22, 32, 600), titleLarge = t(19, 28, 600), titleMedium = t(16, 24, 600), titleSmall = t(14, 21, 600), bodyLarge = t(15, 24, 400), bodyMedium = t(14, 22, 400), bodySmall = t(12, 19, 400), labelLarge = t(14, 20, 600), labelMedium = t(12, 17, 500), labelSmall = t(11, 16, 500)),
+    MaterialTheme(scheme, typography = Typography(displayMedium = t(46, 52, 600), headlineSmall = t(22, 32, 600), titleLarge = t(19, 28, 600), titleMedium = t(16, 24, 600), titleSmall = t(14, 21, 600), bodyLarge = t(15, 24, 400), bodyMedium = t(14, 22, 400), bodySmall = t(12, 19, 400), labelLarge = t(14, 20, 600), labelMedium = t(12, 17, 500), labelSmall = t(11, 16, 500)),
         shapes = Shapes(small = RoundedCornerShape(8.dp), medium = RoundedCornerShape(14.dp), large = RoundedCornerShape(20.dp), extraLarge = RoundedCornerShape(24.dp))) {
-        CompositionLocalProvider(LocalLayoutDirection provides if (arabic) LayoutDirection.Rtl else LayoutDirection.Ltr) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content) }
+        CompositionLocalProvider(LocalDark provides dark, LocalLayoutDirection provides if (arabic) LayoutDirection.Rtl else LayoutDirection.Ltr) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content) }
     }
 }
 val soft @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
