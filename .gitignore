@@ -1,0 +1,17 @@
+/build/
+/app/build/
+/.gradle/
+/.kotlin/
+/local.properties
+/engine/{orca,src,dl,out,build,venv}
+/engine/orca/
+/engine/src/
+/engine/dl/
+/engine/out/
+/engine/build/
+/engine/venv/
+/app/src/main/jniLibs/
+/test/run/
+/out/
+__pycache__/
+/app/src/main/assets/presets.zip

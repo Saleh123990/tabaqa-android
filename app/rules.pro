@@ -1,0 +1,4 @@
+-keep class app.tabaa.Engine { *; }
+-keep class app.tabaa.EngineException { *; }
+-keep interface app.tabaa.Step { *; }
+-keepclassmembers class * implements app.tabaa.Step { boolean step(int, byte[]); }
