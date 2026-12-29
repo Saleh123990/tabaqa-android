@@ -12,14 +12,14 @@
 
 ## بالعربية
 
-**التثبيت:** نزّل ملف APK من [صفحة التنزيل](https://github.com/Saleh123990/tabaqa-android/releases) وافتحه على جوالك، ثم اسمح بالتثبيت. يحتاج أندرويد 10 أو أحدث، وطابعة عليها Klipper وMoonraker.
+**التثبيت:** نزّل ملف APK من [صفحة التنزيل](https://github.com/Saleh123990/tabaqa-android/releases) وافتحه على جوالك، ثم اسمح بالتثبيت. يحتاج أندرويد 10 أو أحدث، وطابعة عليها Klipper وMoonraker. وطابعة Ender-3 V3 KE يجهزها التطبيق.
 
 **ما فيه:**
 - متابعة الطباعة: الكاميرا والحرارة والتقدم والوقت الباقي، وتنبيه عند الانتهاء، وودجت.
 - تقطيع ملفات STL و3MF وOBJ على الجوال نفسه بمحرك OrcaSlicer، وإرسالها للطابعة.
 - تصوير متتابع للطباعة، وحفظ إعداداتك المفضلة لكل فتيل.
 - المتابعة من خارج البيت عبر Tailscale.
-- تثبيت [واجهة طبقة](https://github.com/Saleh123990/tabaqa-screen) على شاشة Ender-3 V3 KE: من الإعدادات، ثم «شاشة الطابعة». يجد التطبيق الطابعة وحده أو تكتب عنوان IP.
+- تجهيز طابعة Ender-3 V3 KE جديدة تلقائيا: يثبت Moonraker، ثم [واجهة طبقة](https://github.com/Saleh123990/tabaqa-screen) على شاشتها، ويغير كلمة سرها إن أردت. من الإعدادات، ثم «تجهيز الطابعة وشاشتها». يجد التطبيق الطابعة وحده أو تكتب عنوان IP.
 
 بلا إعلانات ولا حساب، ولا يجمع بياناتك: [سياسة الخصوصية](store/PRIVACY.md).
 
@@ -34,7 +34,7 @@
 - **Timelapse**: a camera picture per layer, a video in Movies/Tabaqa at the end. **Widget**: progress and time left. **Favourites**: your settings per filament.
 - **Away from home**: `relay/tabaqa-relay.py` on the home computer, published with `tailscale serve --tcp` (7125 Moonraker, 7126 camera). In the app, the printer's "address when away" is that computer's Tailscale name.
 
-- **Tabaqa Screen (beta)**: Settings can put [Tabaqa Screen](https://github.com/Saleh123990/tabaqa-screen) on an Ender-3 V3 KE over SSH, or take it off. `tools/screen.sh` copies its newest build into the app; the work on the printer is done by its `boot/setup.sh`, which refuses other models and busy printers.
+- **Tabaqa Screen (beta)**: Settings can put [Tabaqa Screen](https://github.com/Saleh123990/tabaqa-screen) on an Ender-3 V3 KE over SSH, or take it off. `tools/screen.sh` copies its newest build into the app; the work on the printer is done by its `boot/setup.sh`, which refuses other models and busy printers. A new printer without Moonraker gets that first: the printer downloads [Moonraker](https://github.com/Arksine/moonraker) as packed by [Creality Helper Script](https://github.com/Guilouz/Creality-Helper-Script) (both GPL-3.0) itself, at a fixed version, checking every file. The page can also change the printer's root password.
 
 ## Build
 

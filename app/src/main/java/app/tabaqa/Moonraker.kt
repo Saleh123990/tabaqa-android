@@ -290,21 +290,27 @@ class Moonraker(val p: Printer) {
                 val own = v4.address.fold(0) { x, b -> (x shl 8) or (b.toInt() and 255) }; val bits = a.prefixLength.coerceIn(21, 30); val mask = -1 shl (32 - bits) // home networks can be larger than 254 addresses
                 Home(n, own, (own and mask) + 1, (own or mask.inv()) - 1, "${ip(own and mask)}/$bits") } }
 
-        /** Looks for Moonraker at every address of the home network, nearest first. */
-        suspend fun scan(cm: ConnectivityManager, step: (Float) -> Unit, found: (Printer) -> Unit) = withContext(Dispatchers.IO.limitedParallelism(160)) {
+        /** Looks for Moonraker at every address of the home network, nearest first. [fresh]: also for Creality printers that do not have it yet. */
+        suspend fun scan(cm: ConnectivityManager, step: (Float) -> Unit, fresh: Boolean = false, found: (Printer) -> Unit) = withContext(Dispatchers.IO.limitedParallelism(160)) {
             val all = homes(cm).flatMap { h -> (h.first..h.last).sortedBy { kotlin.math.abs(it - h.own) }.map { h to it } }; val done = AtomicInteger()
             coroutineScope { all.forEach { (h, n) -> launch {
-                val name = ask(h.net, ip(n)); val d = done.incrementAndGet()
+                val name = ask(h.net, ip(n), fresh); val d = done.incrementAndGet()
                 if (name != null || d % 16 == 0) withContext(Dispatchers.Main) { step(d.toFloat() / all.size); if (name != null) found(Printer("", name, ip(n))) }
             } } }
         }
         /** The printer's name if Moonraker answers at this address. */
-        private fun ask(net: Network, host: String): String? = try {
+        private fun ask(net: Network, host: String, fresh: Boolean): String? = try {
             SmallPackets.createSocket().use { k -> try { net.bindSocket(k) } catch (_: IOException) {} // some VPNs forbid it, but still leave home addresses alone
                 k.connect(InetSocketAddress(host, 7125), 2500); k.soTimeout = 6000
                 k.getOutputStream().write("GET /printer/info HTTP/1.1\r\nHost: $host\r\nConnection: close\r\n\r\n".toByteArray())
                 val t = String(k.getInputStream().readBytes().let { if (it.size > 20_000) it.copyOf(20_000) else it })
                 when { "\"hostname\"" in t -> Regex("\"hostname\":\\s*\"([^\"]*)\"").find(t)?.groupValues?.get(1)?.ifEmpty { null } ?: "Klipper"; "klippy" in t.lowercase() || t.startsWith("HTTP/1.1 401") -> "Klipper"; else -> null } }
+        } catch (e: java.net.ConnectException) { if (fresh && "refused" in (e.message ?: "").lowercase()) creality(net, host) else null } catch (_: IOException) { null } // refused: something is there, without Moonraker
+        /** Creality's own page, on every printer of theirs that has Klipper inside. */
+        private fun creality(net: Network, host: String): String? = try {
+            SmallPackets.createSocket().use { k -> try { net.bindSocket(k) } catch (_: IOException) {}
+                k.connect(InetSocketAddress(host, 80), 2500); k.soTimeout = 6000; k.getOutputStream().write("GET / HTTP/1.1\r\nHost: $host\r\nConnection: close\r\n\r\n".toByteArray())
+                val b = ByteArray(8192); var n = 0; val i = k.getInputStream(); while (n < b.size) { val d = i.read(b, n, b.size - n); if (d < 0) break; n += d; if ("<title>Creality</title>" in String(b, 0, n)) return "Creality" }; null }
         } catch (_: IOException) { null }
     }
 }

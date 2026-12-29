@@ -10,8 +10,8 @@ android {
         applicationId = "io.github.saleh123990.tabaqa" // for good: Google Play never lets it change
         minSdk = 29
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.5.0-beta"
+        versionCode = 8
+        versionName = "0.6.0-beta"
         ndk { abiFilters += if (project.hasProperty("emu")) listOf("x86_64") else listOf("arm64-v8a") } // -Pemu: for the emulator
     }
     signingConfigs {
