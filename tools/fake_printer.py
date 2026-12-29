@@ -76,7 +76,7 @@ async def upload(r):
         if part.name == "file": name, data = part.filename, await part.read()
         else: f[part.name] = await part.text()
     if f.get("checksum") != hashlib.sha256(data).hexdigest(): return web.json_response({"error": "checksum"}, status=422)
-    add(name, bytes(data)); open("/tmp/tabaa-upload.gcode", "wb").write(data); LOG.append(f"UPLOAD {name} {len(data)} print={f.get('print')}"); return ok({"item": {"path": name}})
+    add(name, bytes(data)); open("/tmp/tabaqa-upload.gcode", "wb").write(data); LOG.append(f"UPLOAD {name} {len(data)} print={f.get('print')}"); return ok({"item": {"path": name}})
 async def gfile(r):
     p = r.match_info["p"]
     if r.method == "DELETE": FILES.pop(p); LOG.append("DELETE " + p); return ok({})

@@ -1,4 +1,4 @@
-package app.tabaa
+package app.tabaqa
 
 import android.content.Intent
 import android.net.Uri
@@ -40,7 +40,7 @@ private val GROUPS = listOf(
     Triple("الفتيل", "Filament", listOf(Opt("nozzle_temperature", "حرارة الفوهة", "Nozzle", "°C"), Opt("nozzle_temperature_initial_layer", "الفوهة في الطبقة الأولى", "Nozzle, first layer", "°C"), Opt("hot_plate_temp", "حرارة السرير (الأملس)", "Bed (smooth plate)", "°C"), Opt("textured_plate_temp", "حرارة السرير (PEI المحبب)", "Bed (textured PEI)", "°C"), Opt("filament_flow_ratio", "معامل التدفق", "Flow ratio"), Opt("filament_max_volumetric_speed", "أعلى تدفق", "Max flow", "mm³/s"), Opt("fan_max_speed", "أعلى سرعة للمروحة", "Fan max", "%"), Opt("fan_min_speed", "أقل سرعة للمروحة", "Fan min", "%"))),
 )
 
-@Composable fun Slicer(p: Plate, app: TabaaApp, say: (String) -> Unit, monitor: () -> Unit) {
+@Composable fun Slicer(p: Plate, app: TabaqaApp, say: (String) -> Unit, monitor: () -> Unit) {
     val c = LocalContext.current; val dark = LocalDark.current; val own = !app.store.wallpaper || !canWallpaper; val k = MaterialTheme.colorScheme; val view = remember(p) { View3D(c, p) }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(p::open) }
     val pick = { open.launch(arrayOf("*/*")) }
@@ -127,7 +127,7 @@ private fun quality(n: String): String { val h = Regex("^(\\d\\.\\d+)").find(n)?
     ask?.let { o -> val v = p.value(o.key) ?: ""; if (o.choices.isNotEmpty()) Picker(tr(o.ar, o.en), o.choices.map { it.first }, v, { k -> o.choices.first { it.first == k }.let { tr(it.second, it.third) } }, no = { ask = null }) { p.set(o.key, it) } else Number(tr(o.ar, o.en), v.removeSuffix("%"), o.unit, no = { ask = null }) { n -> p.set(o.key, if (v.endsWith("%")) "$n%" else n) } }
 }
 
-@Composable private fun Ready(p: Plate, r: Result, app: TabaaApp, hidden: Set<Int>, hide: (Set<Int>) -> Unit, say: (String) -> Unit, monitor: () -> Unit) {
+@Composable private fun Ready(p: Plate, r: Result, app: TabaqaApp, hidden: Set<Int>, hide: (Set<Int>) -> Unit, say: (String) -> Unit, monitor: () -> Unit) {
     val c = LocalContext.current; val scope = rememberCoroutineScope(); val m = app.link; var up by remember { mutableStateOf<Float?>(null) }; var ask by remember { mutableStateOf(false) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { u -> if (u != null) scope.launch { try { withContext(Dispatchers.IO) { c.contentResolver.openOutputStream(u)!!.use { o -> r.gcode.inputStream().use { it.copyTo(o) } } }; say(tr("حُفظ الملف", "File saved")) } catch (e: Exception) { say(e.message ?: "") } } }
     val go: (Boolean) -> Unit = { start -> scope.launch { up = 0f; try { m!!.upload(r.gcode, r.name) { up = it }; if (start) { m.start(r.name); monitor() } else say(tr("وصل الملف إلى الطابعة", "The file is on the printer")) } catch (e: IOException) { say(e.message ?: tr("لم يصل الملف", "The file did not arrive")) } finally { up = null } } }
@@ -149,7 +149,7 @@ private fun quality(n: String): String { val h = Regex("^(\\d\\.\\d+)").find(n)?
 private fun warning(t: String) = if (!arabic) t else when { "floating" in t.lowercase() || "cantilever" in t.lowercase() -> "في القطعة أجزاء معلقة في الهواء. فعّل الدعامات أو غيّر الوضعية."; "outside the bed" in t -> "جزء من مسار الطباعة خارج السرير."; else -> t }
 
 @Composable fun MachinePicker(no: () -> Unit, on: (Presets.Machine) -> Unit) { val names = remember { Presets.machines.map { it.name } }; Picker(tr("نوع الطابعة ومقاس الفوهة", "Printer model and nozzle"), names, "", no = no) { on(Presets.machine(it)!!) } }
-@Composable private fun MachineSetup(p: Plate, app: TabaaApp) { var ask by remember { mutableStateOf(false) }
+@Composable private fun MachineSetup(p: Plate, app: TabaqaApp) { var ask by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(28.dp), Arrangement.Center) { Text(tr("ما نوع طابعتك؟", "Which printer do you have?"), style = MaterialTheme.typography.headlineSmall); Spacer(Modifier.height(8.dp)); Text(tr("يحتاجه التقطيع ليعرف مقاس السرير وأفضل السرعات. في القائمة ${Presets.machines.size} طابعة.", "Slicing needs it for the bed size and speeds. There are ${Presets.machines.size} printers to choose from."), color = soft); Spacer(Modifier.height(20.dp))
         Button({ ask = true }, Modifier.height(52.dp)) { Text(tr("اختيار الطابعة", "Choose the printer")) } }
     if (ask) MachinePicker({ ask = false }) { m -> p.choose(m); app.store.printers.firstOrNull { it.id == app.store.current }?.let { if (it.preset.isEmpty()) { app.store.put(it.copy(preset = m.model)) } } }

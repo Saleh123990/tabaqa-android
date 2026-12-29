@@ -1,4 +1,4 @@
-package app.tabaa
+package app.tabaqa
 
 import android.app.Notification
 import android.app.NotificationManager
@@ -19,7 +19,7 @@ import java.io.IOException
 import kotlin.math.*
 
 /** Timelapse: one camera picture per layer while something prints, joined into a video at the end. The printer itself is never told to do anything. */
-class Lapse(private val app: TabaaApp) {
+class Lapse(private val app: TabaqaApp) {
     private val dir = File(app.filesDir, "lapse").apply { mkdirs() }; private val about = File(dir, "about")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     var count by mutableIntStateOf(shots().size); private set
@@ -55,14 +55,14 @@ class Lapse(private val app: TabaaApp) {
         scope.launch { try {
             val name = file.substringAfterLast('/').removeSuffix(".gcode"); val u = withContext(Dispatchers.Default) { save(all, name) }
             all.forEach { it.delete() }; about.delete(); count = 0
-            app.getSystemService(NotificationManager::class.java).notify(3, Notification.Builder(app, "progress").setSmallIcon(R.drawable.icon).setContentTitle(tr("التصوير المتتابع جاهز", "The timelapse is ready")).setContentText(name).setAutoCancel(true)
+            app.getSystemService(NotificationManager::class.java).notify(3, Notification.Builder(app, "progress").setSmallIcon(R.drawable.icon_flat).setContentTitle(tr("التصوير المتتابع جاهز", "The timelapse is ready")).setContentText(name).setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(app, 3, Intent(Intent.ACTION_VIEW).setDataAndType(u, "video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build())
-        } catch (e: Exception) { android.util.Log.e("tabaa", "timelapse", e); File(dir, "failed").apply { deleteRecursively(); mkdirs() }.let { d -> all.forEach { it.renameTo(File(d, it.name)) } }; about.delete(); count = 0 } finally { making = false; MonitorService.on?.let { s -> app.link?.let { s.refresh(it) } } } }
+        } catch (e: Exception) { android.util.Log.e("tabaqa", "timelapse", e); File(dir, "failed").apply { deleteRecursively(); mkdirs() }.let { d -> all.forEach { it.renameTo(File(d, it.name)) } }; about.delete(); count = 0 } finally { making = false; MonitorService.on?.let { s -> app.link?.let { s.refresh(it) } } } }
     }
 
     private fun save(all: List<File>, name: String): Uri {
         val tmp = File(app.cacheDir, "lapse.mp4"); movie(all, tmp)
-        val r = app.contentResolver; val v = ContentValues().apply { put(MediaStore.Video.Media.DISPLAY_NAME, "$name.mp4"); put(MediaStore.Video.Media.MIME_TYPE, "video/mp4"); put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Tabaa"); put(MediaStore.Video.Media.IS_PENDING, 1) }
+        val r = app.contentResolver; val v = ContentValues().apply { put(MediaStore.Video.Media.DISPLAY_NAME, "$name.mp4"); put(MediaStore.Video.Media.MIME_TYPE, "video/mp4"); put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Tabaqa"); put(MediaStore.Video.Media.IS_PENDING, 1) }
         val u = r.insert(MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v) ?: throw IOException("gallery")
         r.openOutputStream(u)!!.use { o -> tmp.inputStream().use { it.copyTo(o) } }; tmp.delete()
         r.update(u, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null); return u

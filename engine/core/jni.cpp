@@ -11,12 +11,12 @@ template<class F> static jbyteArray run(JNIEnv *e, F f)
     catch (const std::exception &x) { error = x.what(); }
     catch (...) { error = "unknown engine error"; }
     if (!e->ExceptionCheck()) {
-        jclass c = e->FindClass("app/tabaa/EngineException");
+        jclass c = e->FindClass("app/tabaqa/EngineException");
         e->Throw((jthrowable) e->NewObject(c, e->GetMethodID(c, "<init>", "([B)V"), arr(e, error)));
     }
     return nullptr;
 }
-#define API(ret, name) extern "C" JNIEXPORT ret JNICALL Java_app_tabaa_Engine_##name
+#define API(ret, name) extern "C" JNIEXPORT ret JNICALL Java_app_tabaqa_Engine_##name
 API(void, init)(JNIEnv *e, jobject, jbyteArray d, jbyteArray t) { app::init(str(e, d), str(e, t)); }
 API(jbyteArray, load)(JNIEnv *e, jobject, jbyteArray q) { return run(e, [&] { return app::load(str(e, q)); }); }
 API(jbyteArray, orient)(JNIEnv *e, jobject, jbyteArray q) { return run(e, [&] { return app::orient(str(e, q)); }); }

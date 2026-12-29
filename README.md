@@ -1,4 +1,4 @@
-# Tabaa (طبعة)
+# Tabaqa (طبقة)
 
 An Android app that watches a Klipper printer and slices parts for it, in Arabic and English.
 
@@ -6,14 +6,14 @@ An Android app that watches a Klipper printer and slices parts for it, in Arabic
 - **Slicing** is OrcaSlicer v2.5.5's own engine (`libslic3r`), compiled for Android without changes, with its 979 printer presets and a small phone interface.
 - STL, 3MF and OBJ open. STEP, SVG and glTF do not: their libraries are left out.
 
-- **Timelapse**: a camera picture per layer, a video in Movies/Tabaa at the end. **Widget**: progress and time left. **Favourites**: your settings per filament.
-- **Away from home**: `relay/tabaa-relay.py` on the home computer, published with `tailscale serve --tcp` (7125 Moonraker, 7126 camera). In the app, the printer's "address when away" is that computer's Tailscale name.
+- **Timelapse**: a camera picture per layer, a video in Movies/Tabaqa at the end. **Widget**: progress and time left. **Favourites**: your settings per filament.
+- **Away from home**: `relay/tabaqa-relay.py` on the home computer, published with `tailscale serve --tcp` (7125 Moonraker, 7126 camera). In the app, the printer's "address when away" is that computer's Tailscale name.
 
 ## Build
 
     engine/fetch.sh                      # OrcaSlicer source and libraries, once
     engine/deps.sh arm64-v8a             # libraries for the phone (x86_64 for the emulator)
-    ./build.sh                           # out/tabaa-<version>.apk
+    ./build.sh                           # out/tabaqa-<version>.apk
     ./build.sh --emu                     # debug APK for the emulator
 
 The release is signed with `~/.android/tabaa.keystore`. Without that key, updates cannot be installed over an older version.
@@ -29,4 +29,6 @@ Do not resize the 3D view while it draws (see `View3D.free`): GLSurfaceView can 
 
 ## Licence
 
-AGPL-3.0, because the slicing engine is OrcaSlicer (AGPL-3.0, from Bambu Studio, PrusaSlicer and Slic3r). Whoever receives the app must be able to get this source. Nothing here comes from OctoApp or from other Android slicers.
+AGPL-3.0, because the slicing engine is OrcaSlicer (AGPL-3.0, from Bambu Studio, PrusaSlicer and Slic3r). Whoever receives the app must be able to get this source. The other works inside are listed in `app/src/main/assets/licenses/Libraries.txt` (made by `tools/licences.py`). OpenSSL is left out on purpose: the old licence of its 1.1.1 does not go with the AGPL. Nothing here comes from OctoApp or from other Android slicers.
+
+Independent project, not affiliated with OrcaSlicer, Klipper, Creality or any printer maker; their names only say what the app works with.

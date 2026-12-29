@@ -1,4 +1,4 @@
-package app.tabaa
+package app.tabaqa
 
 import android.content.Context
 import android.net.Uri

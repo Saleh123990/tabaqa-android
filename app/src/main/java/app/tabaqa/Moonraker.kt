@@ -1,4 +1,4 @@
-package app.tabaa
+package app.tabaqa
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -129,7 +129,7 @@ class Moonraker(val p: Printer) {
 
     private suspend fun begin() {
         try {
-            val id = JSONObject().put("client_name", "Tabaa").put("version", BuildConfig.VERSION_NAME).put("type", "mobile").put("url", "https://localhost")
+            val id = JSONObject().put("client_name", "Tabaqa").put("version", BuildConfig.VERSION_NAME).put("type", "mobile").put("url", "https://localhost")
             if (p.key.isNotEmpty()) id.put("api_key", p.key)
             call("server.connection.identify", id)
             link = Link.ONLINE; tries = 0; error = ""
@@ -213,7 +213,7 @@ class Moonraker(val p: Printer) {
     // --- commands
     suspend fun gcode(line: String) { log("> $line"); call("printer.gcode.script", JSONObject().put("script", line), 180_000) }
     suspend fun heat(heater: String, t: Int) = gcode("SET_HEATER_TEMPERATURE HEATER=$heater TARGET=$t")
-    suspend fun move(axis: String, mm: Double) = gcode("SAVE_GCODE_STATE NAME=tabaa_move\nG91\nG1 $axis$mm F${if (axis == "Z") 600 else 6000}\nRESTORE_GCODE_STATE NAME=tabaa_move")
+    suspend fun move(axis: String, mm: Double) = gcode("SAVE_GCODE_STATE NAME=tabaqa_move\nG91\nG1 $axis$mm F${if (axis == "Z") 600 else 6000}\nRESTORE_GCODE_STATE NAME=tabaqa_move")
     suspend fun start(file: String) { call("printer.print.start", JSONObject().put("filename", file), 180_000) }
 
     // --- files

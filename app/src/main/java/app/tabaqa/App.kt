@@ -1,4 +1,4 @@
-package app.tabaa
+package app.tabaqa
 
 import android.app.*
 import android.content.Context
@@ -29,7 +29,7 @@ fun clock(inSec: Double): String { val c = Calendar.getInstance().apply { add(Ca
 fun n1(v: Double) = String.format(Locale.US, "%.1f", v)
 
 class Store(c: Context) {
-    private val p = c.getSharedPreferences("tabaa", Context.MODE_PRIVATE)
+    private val p = c.getSharedPreferences("tabaqa", Context.MODE_PRIVATE)
     var printers by mutableStateOf(JSONArray(p.getString("printers", "[]")).objects().map { Printer.of(it) }); private set
     var current by mutableStateOf(p.getString("current", "") ?: ""); private set
     var slicer: JSONObject get() = JSONObject(p.getString("slicer", "{}")!!); set(v) { p.edit().putString("slicer", v.toString()).apply() }
@@ -56,7 +56,7 @@ class Store(c: Context) {
     private fun save(l: List<Printer>) { printers = l; p.edit().putString("printers", JSONArray(l.map { it.json() }).toString()).apply() }
 }
 
-class TabaaApp : Application() {
+class TabaqaApp : Application() {
     lateinit var store: Store
     val lapse by lazy { Lapse(this) }
     var link by mutableStateOf<Moonraker?>(null); private set
@@ -96,12 +96,12 @@ class TabaaApp : Application() {
     }
 
     fun intent(): PendingIntent = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-    private fun tell(title: String, text: String) = getSystemService(NotificationManager::class.java).notify(2, Notification.Builder(this, "events").setSmallIcon(R.drawable.icon).setContentTitle(title).setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(intent()).setAutoCancel(true).build())
+    private fun tell(title: String, text: String) = getSystemService(NotificationManager::class.java).notify(2, Notification.Builder(this, "events").setSmallIcon(R.drawable.icon_flat).setContentTitle(title).setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(intent()).setAutoCancel(true).build())
 }
 
 /** Keeps the connection while something prints, and shows how far it is. */
 class MonitorService : Service() {
-    private val app get() = application as TabaaApp
+    private val app get() = application as TabaqaApp
     private var wake: PowerManager.WakeLock? = null
     private var last = ""; private var idle: Runnable? = null
     private val ui = Handler(Looper.getMainLooper())
@@ -110,7 +110,7 @@ class MonitorService : Service() {
     override fun onCreate() {
         super.onCreate(); on = this; app.hold()
         startForeground(1, build(app.link), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
-        wake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tabaa:print").apply { acquire(48 * 3600_000L) }
+        wake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tabaqa:print").apply { acquire(48 * 3600_000L) }
     }
     override fun onStartCommand(i: Intent?, f: Int, id: Int): Int { app.link?.let { refresh(it) }; return START_NOT_STICKY }
     override fun onDestroy() { on = null; ui.removeCallbacksAndMessages(null); wake?.release(); app.release(); super.onDestroy() }
@@ -126,7 +126,7 @@ class MonitorService : Service() {
         val s = m?.s ?: Status(); val pc = (s.progress * 100).toInt(); val left = m?.left()
         val title = if (s.paused) tr("متوقفة مؤقتاً عند $pc%", "Paused at $pc%") else if (left != null) tr("$pc%، باقي ${time(left)}", "$pc%, ${time(left)} left") else "$pc%"
         val text = s.file.substringAfterLast('/').removeSuffix(".gcode") + if (left != null && s.printing) tr("، تنتهي ${clock(left)}", ", done at ${clock(left)}") else ""
-        return Notification.Builder(this, "progress").setSmallIcon(R.drawable.icon).setContentTitle(title).setContentText(text).setProgress(100, pc, false).setOngoing(true).setOnlyAlertOnce(true).setContentIntent(app.intent())
+        return Notification.Builder(this, "progress").setSmallIcon(R.drawable.icon_flat).setContentTitle(title).setContentText(text).setProgress(100, pc, false).setOngoing(true).setOnlyAlertOnce(true).setContentIntent(app.intent())
             .apply { m?.thumb?.let { setLargeIcon(Icon.createWithBitmap(it)) } }.build()
     }
     companion object { var on: MonitorService? = null }

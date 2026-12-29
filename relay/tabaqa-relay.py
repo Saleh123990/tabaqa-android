@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Carries the phone's connection to the printer when the phone is away from home. Listens on this computer only; `tailscale serve` is what
-lets your own devices reach it.   tabaa-relay.py [printer address] [--port 7465] [--api 7125] [--cam 8080]
+lets your own devices reach it.   tabaqa-relay.py [printer address] [--port 7465] [--api 7125] [--cam 8080]
 Port N goes to Moonraker, N+1 to the camera. If the printer got a new address, it is looked for on the home network by its name."""
 import argparse, asyncio, ipaddress, json, pathlib, re, socket, subprocess, time
 A = argparse.ArgumentParser(); A.add_argument("host", nargs="?", default=""); A.add_argument("--port", type=int, default=7465); A.add_argument("--api", type=int, default=7125); A.add_argument("--cam", type=int, default=8080)
-A = A.parse_args(); F = pathlib.Path.home() / ".local/state/tabaa-relay.json"
+A = A.parse_args(); F = pathlib.Path.home() / ".local/state/tabaqa-relay.json"
 S = {"host": "", "name": ""}
 if F.exists(): S.update(json.loads(F.read_text()))
 if A.host and not S["host"]: S["host"] = A.host

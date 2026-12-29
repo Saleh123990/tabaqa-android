@@ -1,4 +1,4 @@
-package app.tabaa
+package app.tabaqa
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.*
@@ -30,7 +30,7 @@ import kotlin.math.*
 /** Runs a printer command and shows what went wrong, if anything. */
 class Runner(val m: Moonraker, private val say: (String) -> Unit) { operator fun invoke(f: suspend Moonraker.() -> Unit) { m.scope.launch { try { m.f() } catch (e: IOException) { say(e.message ?: "") } } } }
 
-@Composable fun Monitor(app: TabaaApp, m: Moonraker, say: (String) -> Unit) {
+@Composable fun Monitor(app: TabaqaApp, m: Moonraker, say: (String) -> Unit) {
     val s = m.s; val run = remember(m) { Runner(m, say) }; var stop by remember { mutableStateOf(false) }; var halt by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), Arrangement.spacedBy(14.dp)) {
         if (m.link == Moonraker.Link.OFFLINE) { Note(m.error.ifEmpty { tr("لا أصل إلى الطابعة. تأكد أنها تعمل وأنك على نفس الشبكة.", "Cannot reach the printer. Check that it is on and on the same network.") }, true, tr("حاول الآن", "Try now")) { m.retry() }; Moved(app, m) }
@@ -51,7 +51,7 @@ class Runner(val m: Moonraker, private val say: (String) -> Unit) { operator fun
 }
 
 /** The router may have given the printer a new address: look for it, and let the user choose. */
-@Composable private fun Moved(app: TabaaApp, m: Moonraker) { val scope = rememberCoroutineScope(); val c = androidx.compose.ui.platform.LocalContext.current; var part by remember(m) { mutableStateOf<Float?>(null) }; var none by remember(m) { mutableStateOf(false) }; val found = remember(m) { mutableStateListOf<Printer>() }
+@Composable private fun Moved(app: TabaqaApp, m: Moonraker) { val scope = rememberCoroutineScope(); val c = androidx.compose.ui.platform.LocalContext.current; var part by remember(m) { mutableStateOf<Float?>(null) }; var none by remember(m) { mutableStateOf(false) }; val found = remember(m) { mutableStateListOf<Printer>() }
     found.forEach { x -> Panel { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(x.name, style = MaterialTheme.typography.titleMedium); Ltr { Text(x.host, color = soft) } }; Button({ app.store.put(m.p.copy(host = x.host, port = x.port)) }) { Text(tr("هذه طابعتي", "This is mine")) } } } }
     if (none) Note(tr("لم ترد أي طابعة في الشبكة. تأكد أنها تعمل وظاهرة في الواي فاي.", "No printer answered on the network. Check that it is on and joined to the Wi-Fi."))
     val now = part; if (now != null) LinearProgressIndicator({ now }, Modifier.fillMaxWidth())

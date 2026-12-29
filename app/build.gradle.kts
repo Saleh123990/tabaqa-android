@@ -4,14 +4,14 @@ plugins {
 }
 val keyFile = File(System.getProperty("user.home"), ".android/tabaa.keystore") // keep it: updates install only with the same key
 android {
-    namespace = "app.tabaa"
+    namespace = "app.tabaqa"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
-        applicationId = "app.tabaa"
+        applicationId = "io.github.saleh123990.tabaqa" // for good: Google Play never lets it change
         minSdk = 29
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
         ndk { abiFilters += if (project.hasProperty("emu")) listOf("x86_64") else listOf("arm64-v8a") } // -Pemu: for the emulator
     }
     signingConfigs {

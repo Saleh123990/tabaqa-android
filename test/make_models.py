@@ -6,7 +6,7 @@ def box(x0,y0,z0,x1,y1,z1):
 def stl(p,boxes):
     t=[tuple(v[i] for i in f) for v,fs in boxes for f in fs]
     open(p,'wb').write(b'\0'*80+struct.pack('<I',len(t))+b''.join(struct.pack('<12fH',0,0,0,*[c for q in f for c in q],0) for f in t))
-D='/tmp/tabaa-models/'; import os; os.makedirs(D,exist_ok=True)
+D='/tmp/tabaqa-models/'; import os; os.makedirs(D,exist_ok=True)
 # one closed outline, extruded: a T whose arms hang in the air
 o=[(-4,0),(4,0),(4,30),(20,30),(20,36),(-20,36),(-20,30),(-4,30)]; tri=[(0,1,2),(0,2,7),(6,7,5),(7,2,5),(2,3,4),(2,4,5)]
 v=[(x,y,z) for y in(-8,8) for x,z in o]; f=[(a,b,c) for a,b,c in tri]+[(a+8,c+8,b+8) for a,b,c in tri]+[q for i in range(8) for j in[(i+1)%8] for q in((i,i+8,j+8),(i,j+8,j))]
