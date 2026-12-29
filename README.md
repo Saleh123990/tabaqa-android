@@ -1,6 +1,31 @@
-# Tabaqa (طبقة)
+<p align="center"><img src="store/icon-512.png" width="110" alt=""></p>
+<h1 align="center">طبقة · Tabaqa (Beta)</h1>
 
-An Android app that watches a Klipper printer and slices parts for it, in Arabic and English.
+<p align="center">راقب طابعة Klipper وجهّز مجسماتك للطباعة من جوالك، بالعربية والإنجليزية<br>Watch your Klipper printer and slice parts on your phone, in Arabic and English</p>
+
+<p align="center"><img src="store/monitor.png" width="260" alt=""> <img src="store/slice.png" width="260" alt=""></p>
+
+> [!WARNING]
+> **نسخة تجريبية (Beta).** قد تجد فيها أخطاء. راجع الملف الذي تقطّعه قبل الطباعة، ولا تترك الطابعة وحدها وأنت تجرّب التطبيق. الاستخدام على مسؤوليتك وبلا ضمان.
+>
+> **Beta.** Expect mistakes. Check what you slice before you print it, and do not leave the printer alone while you try the app. At your own risk, without any warranty.
+
+## بالعربية
+
+**التثبيت:** نزّل ملف APK من [صفحة التنزيل](https://github.com/Saleh123990/tabaqa-android/releases) وافتحه على جوالك، ثم اسمح بالتثبيت. يحتاج أندرويد 10 أو أحدث، وطابعة عليها Klipper وMoonraker.
+
+**ما فيه:**
+- متابعة الطباعة: الكاميرا والحرارة والتقدم والوقت الباقي، وتنبيه عند الانتهاء، وودجت.
+- تقطيع ملفات STL و3MF وOBJ على الجوال نفسه بمحرك OrcaSlicer، وإرسالها للطابعة.
+- تصوير متتابع للطباعة، وحفظ إعداداتك المفضلة لكل فتيل.
+- المتابعة من خارج البيت عبر Tailscale.
+- تثبيت [واجهة طبقة](https://github.com/Saleh123990/tabaqa-screen) على شاشة Ender-3 V3 KE: من الإعدادات، ثم «شاشة الطابعة». يجد التطبيق الطابعة وحده أو تكتب عنوان IP.
+
+بلا إعلانات ولا حساب، ولا يجمع بياناتك: [سياسة الخصوصية](store/PRIVACY.md).
+
+## English
+
+**Install:** download the APK from [Releases](https://github.com/Saleh123990/tabaqa-android/releases), open it on your phone and allow the installation. Needs Android 10 or later, and a printer with Klipper and Moonraker. No ads, no account, no data collection: [privacy policy](store/PRIVACY.md).
 
 - **Monitoring** is written from scratch on Moonraker's open API: camera, progress, heat, adjusting while printing, skipping a part, files, notifications.
 - **Slicing** is OrcaSlicer v2.5.5's own engine (`libslic3r`), compiled for Android without changes, with its 979 printer presets and a small phone interface.
