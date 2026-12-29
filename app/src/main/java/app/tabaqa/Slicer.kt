@@ -50,7 +50,7 @@ private val GROUPS = listOf(
     // anything the picture depends on
     LaunchedEffect(view) { snapshotFlow { listOf(p.items.map { listOf(it.m, it.x, it.y) }, p.selected, p.result, p.bed, p.height) }.collect { view.requestRender() } }
     LaunchedEffect(layer, hidden, r) { view.layer = layer; view.hidden = hidden; view.requestRender() }
-    LaunchedEffect(k, dark, own) { view.scene = listOf(if (dark) k.background else if (own) Color(0xFFE3E8F2) else k.surfaceContainerHighest, if (!dark) (if (own) Color(0xFFFBFBFF) else k.surfaceContainer) else if (own) Color(0xFF212A4A) else k.surfaceContainerHigh, if (own) (if (dark) Color(0xFF3B476E) else Color(0xFFCCD4E6)) else k.outlineVariant); view.requestRender() }
+    LaunchedEffect(k, dark, own) { view.scene = listOf(if (dark) k.background else if (own) Color(0xFFF3E7D4) else k.surfaceContainerHighest, if (!dark) (if (own) Color(0xFFFFFCF6) else k.surfaceContainer) else if (own) Color(0xFF38241A) else k.surfaceContainerHigh, if (own) (if (dark) Color(0xFF64483A) else Color(0xFFE2CFB6)) else k.outlineVariant); view.requestRender() }
     LaunchedEffect(face) { view.facePick = if (face) { n -> p.selected?.let { it.m = mul(faceDown(n), it.m); p.touched() }; face = false } else null }
     LaunchedEffect(p.items.size, p.busy == null) { if (p.busy == null && p.items.isNotEmpty() && p.result == null) view.near() }
     LaunchedEffect(p.error) { p.error?.let { say(it); p.error = null } }

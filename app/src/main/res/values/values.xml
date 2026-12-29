@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Tabaqa</string>
-    <color name="ink">#131930</color>
+    <color name="ink">#3A2114</color>
     <style name="App" parent="android:Theme.Material.Light.NoActionBar"><item name="android:windowBackground">@color/ink</item></style>
     <string name="widget">Print progress and time left</string>
 </resources>

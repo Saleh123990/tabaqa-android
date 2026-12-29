@@ -68,10 +68,10 @@ class Runner(val m: Moonraker, private val say: (String) -> Unit) { operator fun
     val s = m.s; val showCam = cam != null && !part
     if (!showCam && !s.active && m.thumb == null) return
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.weight(1f).aspectRatio(4 / 3f).clip(MaterialTheme.shapes.large).background(if (showCam) Color(0xFF0D1226) else MaterialTheme.colorScheme.surfaceContainer)) {
+        Box(Modifier.weight(1f).aspectRatio(4 / 3f).clip(MaterialTheme.shapes.large).background(if (showCam) Color(0xFF1A0F09) else MaterialTheme.colorScheme.surfaceContainer)) {
             if (showCam) {
                 val f = frame
-                if (f != null) Cam(f, cam!!, Modifier.fillMaxSize().clickable(onClickLabel = tr("تكبير", "Enlarge")) { big = true }) else Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) { CircularProgressIndicator(Modifier.size(26.dp), GOLD, 3.dp); Spacer(Modifier.height(8.dp)); Text(tr("أفتح الكاميرا", "Opening the camera"), color = Color(0xFFB8C2E0), style = MaterialTheme.typography.bodySmall) }
+                if (f != null) Cam(f, cam!!, Modifier.fillMaxSize().clickable(onClickLabel = tr("تكبير", "Enlarge")) { big = true }) else Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) { CircularProgressIndicator(Modifier.size(26.dp), GOLD, 3.dp); Spacer(Modifier.height(8.dp)); Text(tr("أفتح الكاميرا", "Opening the camera"), color = Color(0xFFDCC3AC), style = MaterialTheme.typography.bodySmall) }
             } else Growing(m.thumb, if (s.state == "complete") 1f else s.progress, Modifier.fillMaxSize().padding(14.dp))
             Row(Modifier.align(Alignment.BottomEnd).padding(8.dp), Arrangement.spacedBy(6.dp)) {
                 if (showCam && cams.size > 1) Chip(Icons.Rounded.Cameraswitch, tr("كاميرا أخرى", "Other camera")) { frame = null; pick = (pick + 1) % cams.size }
@@ -82,7 +82,7 @@ class Runner(val m: Moonraker, private val say: (String) -> Unit) { operator fun
     }
     if (big && frame != null && cam != null) Dialog({ big = false }, DialogProperties(usePlatformDefaultWidth = false)) { Box(Modifier.fillMaxSize().background(Color.Black).clickable { big = false }) { Zoom(frame!!, cam) } }
 }
-@Composable private fun Chip(i: androidx.compose.ui.graphics.vector.ImageVector, t: String, on: () -> Unit) = Box(Modifier.size(44.dp).clip(CircleShape).background(Color(0xB3131930)).clickable(onClickLabel = t, onClick = on), Alignment.Center) { Icon(i, t, tint = Color.White) }
+@Composable private fun Chip(i: androidx.compose.ui.graphics.vector.ImageVector, t: String, on: () -> Unit) = Box(Modifier.size(44.dp).clip(CircleShape).background(Color(0xB321140D)).clickable(onClickLabel = t, onClick = on), Alignment.Center) { Icon(i, t, tint = Color.White) }
 @Composable private fun Cam(f: Bitmap, c: Moonraker.Cam, m: Modifier, scale: ContentScale = ContentScale.Crop) = Image(f.asImageBitmap(), tr("صورة الكاميرا", "Camera picture"), m.graphicsLayer { rotationZ = c.turn.toFloat(); scaleX = if (c.flipH) -1f else 1f; scaleY = if (c.flipV) -1f else 1f }, contentScale = scale)
 @Composable private fun Zoom(f: Bitmap, c: Moonraker.Cam) { var k by remember { mutableFloatStateOf(1f) }; var o by remember { mutableStateOf(Offset.Zero) }
     Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTransformGestures { _, pan, z, _ -> k = (k * z).coerceIn(1f, 6f); o = if (k == 1f) Offset.Zero else o + pan } }.graphicsLayer { scaleX = k; scaleY = k; translationX = o.x; translationY = o.y }) { Cam(f, c, Modifier.fillMaxSize(), ContentScale.Fit) } }

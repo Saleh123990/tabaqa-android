@@ -29,7 +29,7 @@ class View3D(c: Context, val plate: Plate) : GLSurfaceView(c), GLSurfaceView.Ren
     private var bedFor = floatArrayOf()
     @Volatile var layer = Int.MAX_VALUE
     @Volatile var hidden = emptySet<Int>()
-    @Volatile var scene = listOf(Color(0xFFE3E8F2), Color(0xFFFBFBFF), Color(0xFFCCD4E6)) // behind the bed, the bed, its lines
+    @Volatile var scene = listOf(Color(0xFFF3E7D4), Color(0xFFFFFCF6), Color(0xFFE2CFB6)) // behind the bed, the bed, its lines
     var facePick: ((FloatArray) -> Unit)? = null
     private val proj = FloatArray(16); private val view = FloatArray(16); private val vp = FloatArray(16)
 

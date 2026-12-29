@@ -24,11 +24,11 @@ import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.*
 
-val INK = Color(0xFF1D2B5E); val GOLD = Color(0xFFF0B429); val HEAT = Color(0xFFC77700); val SEA = Color(0xFF0E8C7F)
-private val Light = lightColorScheme(primary = INK, onPrimary = Color.White, primaryContainer = Color(0xFFDDE3F6), onPrimaryContainer = INK, secondary = SEA, onSecondary = Color.White, secondaryContainer = Color(0xFFFFE7B3), onSecondaryContainer = Color(0xFF4A3300), tertiary = HEAT,
-    background = Color(0xFFEFF2F8), onBackground = Color(0xFF161D36), surface = Color(0xFFEFF2F8), onSurface = Color(0xFF161D36), surfaceVariant = Color(0xFFE1E6F1), onSurfaceVariant = Color(0xFF515B7A), surfaceContainer = Color.White, surfaceContainerLow = Color.White, surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFE1E6F1), outline = Color(0xFF8A93AE), outlineVariant = Color(0xFFD0D7E6), error = Color(0xFFB3322E))
-private val Dark = darkColorScheme(primary = Color(0xFFB9C7FF), onPrimary = Color(0xFF14204A), primaryContainer = Color(0xFF2C3B73), onPrimaryContainer = Color(0xFFDDE3FF), secondary = Color(0xFF5CCBBC), onSecondary = Color(0xFF00382F), secondaryContainer = Color(0xFF5A4310), onSecondaryContainer = Color(0xFFFFE3A6), tertiary = GOLD,
-    background = Color(0xFF131930), onBackground = Color(0xFFE6EAF7), surface = Color(0xFF131930), onSurface = Color(0xFFE6EAF7), surfaceVariant = Color(0xFF27304F), onSurfaceVariant = Color(0xFFAAB4D2), surfaceContainer = Color(0xFF1C2440), surfaceContainerLow = Color(0xFF1C2440), surfaceContainerHigh = Color(0xFF232C4B), surfaceContainerHighest = Color(0xFF2B3557), outline = Color(0xFF7782A5), outlineVariant = Color(0xFF333E61), error = Color(0xFFFF9C94))
+val INK = Color(0xFF5B3216); val GOLD = Color(0xFFFFD046); val HEAT = Color(0xFFD96B00); val SEA = Color(0xFF5E7F1E)
+private val Light = lightColorScheme(primary = INK, onPrimary = Color.White, primaryContainer = Color(0xFFFFE2BF), onPrimaryContainer = INK, secondary = Color(0xFFAD5200), onSecondary = Color.White, secondaryContainer = Color(0xFFFFDD8A), onSecondaryContainer = Color(0xFF4A2600), tertiary = HEAT,
+    background = Color(0xFFFBF3E6), onBackground = Color(0xFF2E1A0F), surface = Color(0xFFFBF3E6), onSurface = Color(0xFF2E1A0F), surfaceVariant = Color(0xFFF3E3CB), onSurfaceVariant = Color(0xFF74553F), surfaceContainer = Color.White, surfaceContainerLow = Color.White, surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFF3E3CB), outline = Color(0xFFA98B72), outlineVariant = Color(0xFFE8D5BC), error = Color(0xFFB3322E))
+private val Dark = darkColorScheme(primary = Color(0xFFFF9F45), onPrimary = Color(0xFF2B1608), primaryContainer = Color(0xFF6B3A14), onPrimaryContainer = Color(0xFFFFE2C4), secondary = Color(0xFFFFD046), onSecondary = Color(0xFF2B1608), secondaryContainer = Color(0xFF5E4409), onSecondaryContainer = Color(0xFFFFE08A), tertiary = GOLD,
+    background = Color(0xFF21140D), onBackground = Color(0xFFFBEBDA), surface = Color(0xFF21140D), onSurface = Color(0xFFFBEBDA), surfaceVariant = Color(0xFF432B1D), onSurfaceVariant = Color(0xFFCDB199), surfaceContainer = Color(0xFF321F14), surfaceContainerLow = Color(0xFF321F14), surfaceContainerHigh = Color(0xFF3C2619), surfaceContainerHighest = Color(0xFF48301F), outline = Color(0xFF9A7C65), outlineVariant = Color(0xFF553B2B), error = Color(0xFFFF9C94))
 
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
 private val Alexandria = FontFamily(listOf(300, 400, 500, 600, 700).map { Font(R.font.alexandria, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it))) })
@@ -36,7 +36,7 @@ private val Alexandria = FontFamily(listOf(300, 400, 500, 600, 700).map { Font(R
 val LocalDark = staticCompositionLocalOf { false }
 /** Colours with a meaning: they stay the same whatever the wallpaper is. */
 val hot @Composable get() = if (LocalDark.current) GOLD else HEAT
-val good @Composable get() = if (LocalDark.current) Color(0xFF5CCBBC) else SEA
+val good @Composable get() = if (LocalDark.current) Color(0xFFB4CF6E) else SEA
 
 val canWallpaper = Build.VERSION.SDK_INT >= 31
 @SuppressLint("NewApi")
