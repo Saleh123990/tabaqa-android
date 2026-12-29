@@ -59,6 +59,7 @@ class Store(c: Context) {
 class TabaqaApp : Application() {
     lateinit var store: Store
     val lapse by lazy { Lapse(this) }
+    val screen by lazy { ScreenSetup(this) }
     var link by mutableStateOf<Moonraker?>(null); private set
     private var users = 0 // the screen and the notification service both keep the connection open
     private val ui = Handler(Looper.getMainLooper())

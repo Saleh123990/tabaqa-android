@@ -10,8 +10,8 @@ android {
         applicationId = "io.github.saleh123990.tabaqa" // for good: Google Play never lets it change
         minSdk = 29
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.4.2"
+        versionCode = 7
+        versionName = "0.5.0-beta"
         ndk { abiFilters += if (project.hasProperty("emu")) listOf("x86_64") else listOf("arm64-v8a") } // -Pemu: for the emulator
     }
     signingConfigs {
@@ -44,4 +44,5 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
     implementation("androidx.activity:activity-compose:1.13.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.github.mwiede:jsch:2.28.10") // SSH, to put Tabaqa Screen on a printer
 }

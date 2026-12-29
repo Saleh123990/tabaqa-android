@@ -38,7 +38,7 @@ data class Printer(val id: String, val name: String, val host: String, val port:
 }
 
 /** Asks for small network packets: some printers' Wi-Fi loses every big one, and then nothing but short replies gets through. */
-private object SmallPackets : SocketFactory() {
+internal object SmallPackets : SocketFactory() {
     override fun createSocket() = Socket().apply {
         bind(null) // makes the real socket, so the option is there before connecting
         try { ParcelFileDescriptor.fromSocket(this).use { Os.setsockoptInt(it.fileDescriptor, OsConstants.IPPROTO_TCP, 2 /* TCP_MAXSEG */, 400) } } catch (_: Exception) {}

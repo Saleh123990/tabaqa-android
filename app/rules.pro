@@ -2,3 +2,12 @@
 -keep class app.tabaqa.EngineException { *; }
 -keep interface app.tabaqa.Step { *; }
 -keepclassmembers class * implements app.tabaqa.Step { boolean step(int, byte[]); }
+# JSch finds its ciphers by name
+-keep class com.jcraft.jsch.** { *; }
+-dontwarn com.jcraft.jsch.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.newsclub.**
+-dontwarn org.slf4j.**
+-dontwarn org.apache.logging.log4j.**
+-dontwarn org.ietf.jgss.**
+-dontwarn com.sun.jna.**
