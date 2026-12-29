@@ -6,6 +6,9 @@ An Android app that watches a Klipper printer and slices parts for it, in Arabic
 - **Slicing** is OrcaSlicer v2.5.5's own engine (`libslic3r`), compiled for Android without changes, with its 979 printer presets and a small phone interface.
 - STL, 3MF and OBJ open. STEP, SVG and glTF do not: their libraries are left out.
 
+- **Timelapse**: a camera picture per layer, a video in Movies/Tabaa at the end. **Widget**: progress and time left. **Favourites**: your settings per filament.
+- **Away from home**: `relay/tabaa-relay.py` on the home computer, published with `tailscale serve --tcp` (7125 Moonraker, 7126 camera). In the app, the printer's "address when away" is that computer's Tailscale name.
+
 ## Build
 
     engine/fetch.sh                      # OrcaSlicer source and libraries, once

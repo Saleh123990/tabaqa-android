@@ -96,12 +96,27 @@ class Plate(private val c: Context, private val store: Store, private val scope:
     private fun save() { store.slicer = JSONObject().put("machine", machine?.name ?: "").put("process", process).put("filament", filament).put("changes", JSONObject(changes.toMap())) }
 
     fun choose(m: Presets.Machine, p: String = "", f: String = "") {
-        machine = m
+        val mine = p.isEmpty(); machine = m
         process = p.takeIf { it in m.process } ?: m.defProcess.takeIf { it in m.process } ?: m.process.firstOrNull { "Standard" in it } ?: m.process.first()
         filament = f.takeIf { it in m.filament } ?: m.defFilament.takeIf { it in m.filament } ?: m.filament.firstOrNull { "PLA" in it } ?: m.filament.first()
-        reload()
+        reload(); if (mine) useFavourite()
     }
-    fun choose(process: String = this.process, filament: String = this.filament) { this.process = process; this.filament = filament; reload() }
+    fun choose(process: String = this.process, filament: String = this.filament) {
+        val other = filament != this.filament
+        if (other) changes.keys.filter { base.third.has(it) }.forEach { changes.remove(it) } // the heat you chose for PLA is not for PETG
+        this.process = process; this.filament = filament; reload(); if (other) useFavourite()
+    }
+
+    // --- the user's own settings for each filament
+    private val key get() = "${machine?.name}|$filament"
+    private var saved by mutableStateOf(store.favourites)
+    val favourite: JSONObject? get() = saved.optJSONObject(key)
+    val favouriteOn: Boolean get() = favourite?.let { f -> f.optString("process") == process && f.getJSONObject("changes").let { c -> c.length() == changes.size && changes.all { (k, v) -> c.optString(k) == v } } } == true
+    fun keepFavourite() { saved = JSONObject(saved.toString()).put(key, JSONObject().put("process", process).put("changes", JSONObject(changes.toMap()))); store.favourites = saved }
+    fun dropFavourite() { saved = JSONObject(saved.toString()).apply { remove(key) }; store.favourites = saved }
+    fun useFavourite() { val f = favourite ?: return; f.optString("process").let { if (it in machine!!.process) process = it }
+        changes.clear(); f.getJSONObject("changes").let { c -> c.keys().forEach { changes[it] = c.getString(it) } }; reload() }
+
     private fun reload() {
         val m = machine ?: return
         base = Triple(Presets.full("machine", m.vendor, m.name), Presets.full("process", m.vendor, process), Presets.full("filament", m.vendor, filament))

@@ -3,4 +3,5 @@
     <string name="app_name">Tabaa</string>
     <color name="ink">#1D2B5E</color>
     <style name="App" parent="android:Theme.Material.Light.NoActionBar"><item name="android:windowBackground">@color/ink</item></style>
+    <string name="widget">Print progress and time left</string>
 </resources>

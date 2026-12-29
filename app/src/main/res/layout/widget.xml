@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical" android:background="@drawable/widget" android:paddingHorizontal="18dp" android:paddingVertical="8dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <TextView android:id="@+id/name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:textColor="@color/w_soft" android:textSize="14sp" android:textAlignment="viewStart" />
+        <ImageView android:id="@+id/again" android:layout_width="44dp" android:layout_height="40dp" android:layout_marginEnd="-10dp" android:scaleType="center" android:src="@drawable/again" />
+    </LinearLayout>
+    <TextView android:id="@+id/big" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:text="42%" android:textColor="@color/w_ink" android:textSize="28sp" android:textStyle="bold" android:includeFontPadding="false" android:textAlignment="viewStart" />
+    <ProgressBar android:id="@+id/bar" style="@android:style/Widget.Material.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="16dp" android:max="100" android:progress="42" android:progressTint="@color/w_main" android:progressBackgroundTint="@color/w_soft" />
+    <TextView android:id="@+id/text" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="2" android:ellipsize="end" android:textColor="@color/w_ink" android:textSize="13sp" android:textAlignment="viewStart" />
+    <TextView android:id="@+id/file" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="@color/w_soft" android:textSize="12sp" android:textAlignment="viewStart" />
+</LinearLayout>

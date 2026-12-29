@@ -78,6 +78,8 @@ val soft @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 @Composable fun Tool(icon: ImageVector, text: String, on: Boolean = false, enabled: Boolean = true, click: () -> Unit) = Column(Modifier.widthIn(min = 64.dp).clickable(enabled, onClickLabel = text, onClick = click).background(if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent, MaterialTheme.shapes.medium).padding(horizontal = 8.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
     Icon(icon, null, tint = if (enabled) LocalContentColor.current else soft.copy(alpha = .4f)); Text(text, style = MaterialTheme.typography.labelSmall, maxLines = 1, color = if (enabled) LocalContentColor.current else soft.copy(alpha = .4f))
 }
+/** For searching: "Ender-3 V3 KE" is also found as "ender3v3ke". */
+private fun plain(t: String) = t.lowercase().filter { it.isLetterOrDigit() }.map { if (it in '٠'..'٩') '0' + (it - '٠') else it }.joinToString("")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun Picker(title: String, list: List<String>, now: String, show: (String) -> String = { it }, search: Boolean = list.size > 12, no: () -> Unit, on: (String) -> Unit) {
     var q by remember { mutableStateOf("") }
@@ -85,11 +87,12 @@ val soft @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
         Column(Modifier.padding(horizontal = 20.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge); Spacer(Modifier.height(8.dp))
             if (search) OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), leadingIcon = { Icon(Icons.Rounded.Search, null) }, placeholder = { Text(tr("ابحث", "Search")) }, singleLine = true)
-            val words = q.lowercase().split(' ').filter { it.isNotEmpty() }
+            val words = q.lowercase().split(' ').filter { it.isNotEmpty() }; val tight = plain(q)
+            val twice = remember(list) { list.groupingBy(show).eachCount().filterValues { it > 1 }.keys } // the same name for two printers: say which
             androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().heightIn(max = 520.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-                val hits = list.filter { x -> words.all { it in x.lowercase() || it in show(x).lowercase() } }
+                val hits = list.filter { x -> words.all { it in x.lowercase() || it in show(x).lowercase() } || tight.isNotEmpty() && (tight in plain(x) || tight in plain(show(x))) }.sortedByDescending { it == now }
                 items(hits.size) { i -> val x = hits[i]
-                    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { no(); on(x) }.padding(vertical = 13.dp, horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) { Text(show(x), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge); if (x == now) Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.secondary) } }
+                    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { no(); on(x) }.padding(vertical = 13.dp, horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(show(x), style = MaterialTheme.typography.bodyLarge); if ('@' in x && show(x) in twice) Text(x.substringAfter('@'), color = soft, style = MaterialTheme.typography.bodySmall) }; if (x == now) Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.secondary) } }
                 if (hits.isEmpty()) item { Text(tr("لا يوجد بهذا الاسم", "Nothing with that name"), Modifier.padding(16.dp), color = soft) }
             }
         }

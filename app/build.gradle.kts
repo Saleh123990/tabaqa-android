@@ -10,8 +10,8 @@ android {
         applicationId = "app.tabaa"
         minSdk = 29
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         ndk { abiFilters += if (project.hasProperty("emu")) listOf("x86_64") else listOf("arm64-v8a") } // -Pemu: for the emulator
     }
     signingConfigs {

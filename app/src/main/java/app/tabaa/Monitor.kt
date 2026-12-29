@@ -30,10 +30,10 @@ import kotlin.math.*
 /** Runs a printer command and shows what went wrong, if anything. */
 class Runner(val m: Moonraker, private val say: (String) -> Unit) { operator fun invoke(f: suspend Moonraker.() -> Unit) { m.scope.launch { try { m.f() } catch (e: IOException) { say(e.message ?: "") } } } }
 
-@Composable fun Monitor(m: Moonraker, say: (String) -> Unit) {
+@Composable fun Monitor(app: TabaaApp, m: Moonraker, say: (String) -> Unit) {
     val s = m.s; val run = remember(m) { Runner(m, say) }; var stop by remember { mutableStateOf(false) }; var halt by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), Arrangement.spacedBy(14.dp)) {
-        if (m.link == Moonraker.Link.OFFLINE) Note(m.error.ifEmpty { tr("لا أصل إلى الطابعة. تأكد أنها تعمل وأنك على نفس الشبكة.", "Cannot reach the printer. Check that it is on and on the same network.") }, true, tr("حاول الآن", "Try now")) { m.retry() }
+        if (m.link == Moonraker.Link.OFFLINE) { Note(m.error.ifEmpty { tr("لا أصل إلى الطابعة. تأكد أنها تعمل وأنك على نفس الشبكة.", "Cannot reach the printer. Check that it is on and on the same network.") }, true, tr("حاول الآن", "Try now")) { m.retry() }; Moved(app, m) }
         if (m.link == Moonraker.Link.ONLINE && s.klippy.isNotEmpty() && s.klippy != "ready") Note(if (s.klippy == "startup") tr("الطابعة تبدأ التشغيل", "The printer is starting") else s.message.lineSequence().firstOrNull { it.isNotBlank() && it.trim() != "Printer is ready" } ?: tr("Klipper متوقف", "Klipper is stopped"), s.klippy != "startup", if (s.klippy == "startup") null else tr("إعادة تشغيل", "Restart")) { run { call("printer.firmware_restart") } }
         if (s.filament == false) Note(tr("لا يوجد فتيل في الحساس", "The sensor sees no filament"), true)
         Stage(m)
@@ -42,10 +42,20 @@ class Runner(val m: Moonraker, private val say: (String) -> Unit) { operator fun
         if (s.active) Tune(s, run)
         if (s.active && s.objects.size > 1) Objects(s, run)
         if (!s.active) Move(s, run)
+        if (m.link == Moonraker.Link.ONLINE) Panel { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(tr("تصوير متتابع", "Timelapse"), style = MaterialTheme.typography.titleMedium)
+            Text(when { app.lapse.making -> tr("أصنع الفيديو", "Making the video"); app.lapse.count > 0 -> tr("التقطت ${app.lapse.count} صورة. أبقِ الجوال متصلاً حتى تنتهي الطباعة.", "${app.lapse.count} pictures so far. Keep the phone connected until the print ends."); else -> tr("صورة من الكاميرا عند كل طبقة، ثم فيديو في معرض الجوال بعد انتهاء الطباعة.", "A camera picture at every layer, then a video in your gallery when the print ends.") }, color = soft, style = MaterialTheme.typography.bodySmall) }; Spacer(Modifier.width(12.dp)); Switch(app.store.lapse, { app.store.lapse = it }) } }
         Extras(m, run) { halt = true }
     }
     if (stop) Ask(tr("إلغاء الطباعة؟", "Cancel the print?"), tr("تتوقف الطباعة نهائياً ولا يمكن إكمالها.", "The print ends here and cannot be continued."), tr("إلغاء الطباعة", "Cancel print"), true, { stop = false }) { run { call("printer.print.cancel", timeout = 180_000) } }
     if (halt) Ask(tr("إيقاف طوارئ؟", "Emergency stop?"), tr("تنطفئ السخانات والمحركات فوراً، وتحتاج إعادة تشغيل بعدها.", "Heaters and motors switch off at once. The printer needs a restart afterwards."), tr("إيقاف الآن", "Stop now"), true, { halt = false }) { run { call("printer.emergency_stop") } }
+}
+
+/** The router may have given the printer a new address: look for it, and let the user choose. */
+@Composable private fun Moved(app: TabaaApp, m: Moonraker) { val scope = rememberCoroutineScope(); val c = androidx.compose.ui.platform.LocalContext.current; var part by remember(m) { mutableStateOf<Float?>(null) }; var none by remember(m) { mutableStateOf(false) }; val found = remember(m) { mutableStateListOf<Printer>() }
+    found.forEach { x -> Panel { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(x.name, style = MaterialTheme.typography.titleMedium); Ltr { Text(x.host, color = soft) } }; Button({ app.store.put(m.p.copy(host = x.host, port = x.port)) }) { Text(tr("هذه طابعتي", "This is mine")) } } } }
+    if (none) Note(tr("لم ترد أي طابعة في الشبكة. تأكد أنها تعمل وظاهرة في الواي فاي.", "No printer answered on the network. Check that it is on and joined to the Wi-Fi."))
+    val now = part; if (now != null) LinearProgressIndicator({ now }, Modifier.fillMaxWidth())
+    else OutlinedButton({ part = 0f; none = false; found.clear(); scope.launch { try { Moonraker.scan(c.getSystemService(android.net.ConnectivityManager::class.java), { part = it }) { x -> if (app.store.printers.none { it.host == x.host && it.id != m.p.id }) found.add(x) } } finally { part = null }; none = found.isEmpty() } }, Modifier.fillMaxWidth()) { Icon(Icons.Rounded.Search, null); Spacer(Modifier.width(8.dp)); Text(tr("البحث عن عنوانها الجديد", "Look for its new address")) }
 }
 
 /** The camera, or the part itself growing layer by layer. */

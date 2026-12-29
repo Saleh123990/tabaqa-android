@@ -105,5 +105,5 @@ async def tick(app):
 a = web.Application(client_max_size=2**30); a.on_startup.append(tick)
 a.add_routes([web.get("/websocket", ws), web.get("/printer/info", lambda r: asyncio.sleep(0, ok(rpc("printer.info", {})))), web.get("/server/files/list", lambda r: asyncio.sleep(0, ok(list(FILES.values())))),
               web.get("/server/files/metadata", lambda r: asyncio.sleep(0, ok(META[r.query["filename"]]))), web.post("/server/files/upload", upload), web.get("/server/files/gcodes/{p:.*}", gfile), web.delete("/server/files/gcodes/{p:.*}", gfile),
-              web.get("/server/webcams/list", lambda r: asyncio.sleep(0, ok({"webcams": [{"name": "Cam", "enabled": True, "stream_url": f"http://10.0.2.2:{PORT}/cam", "snapshot_url": "", "rotation": 0}]}))), web.get("/cam", cam), web.get("/ctl", ctl)])
-web.run_app(a, host="127.0.0.1", port=PORT, print=None)
+              web.get("/server/webcams/list", lambda r: asyncio.sleep(0, ok({"webcams": [{"name": "Cam", "enabled": True, "stream_url": f"http://10.0.2.2:{PORT}/cam", "snapshot_url": "", "rotation": 0}]}))), web.get("/cam", cam), web.get("/", cam), web.get("/ctl", ctl)])
+web.run_app(a, host="127.0.0.1", port=PORT, print=None, shutdown_timeout=0.1)

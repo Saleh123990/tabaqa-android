@@ -36,6 +36,11 @@ class Store(c: Context) {
     var language: String get() = p.getString("language", "") ?: ""; set(v) { p.edit().putString("language", v).apply(); arabic = if (v.isEmpty()) Locale.getDefault().language == "ar" else v == "ar" }
     private var _follow by mutableStateOf(p.getBoolean("follow", true))
     var follow: Boolean get() = _follow; set(v) { _follow = v; p.edit().putBoolean("follow", v).apply() }
+    private var _lapse by mutableStateOf(p.getBoolean("lapse", false))
+    var lapse: Boolean get() = _lapse; set(v) { _lapse = v; p.edit().putBoolean("lapse", v).apply() }
+    var widget: JSONObject get() = JSONObject(p.getString("widget", "{}")!!); set(v) { p.edit().putString("widget", v.toString()).apply() }
+    /** The user's own settings for a filament on a printer: "printer|filament" to {process, changes}. */
+    var favourites: JSONObject get() = JSONObject(p.getString("favourites", "{}")!!); set(v) { p.edit().putString("favourites", v.toString()).apply() }
     private var _theme by mutableStateOf(p.getString("theme", "") ?: "")
     /** "" follows the phone, or "light" or "dark". */
     var theme: String get() = _theme; set(v) { _theme = v; p.edit().putString("theme", v).apply() }
@@ -53,6 +58,7 @@ class Store(c: Context) {
 
 class TabaaApp : Application() {
     lateinit var store: Store
+    val lapse by lazy { Lapse(this) }
     var link by mutableStateOf<Moonraker?>(null); private set
     private var users = 0 // the screen and the notification service both keep the connection open
     private val ui = Handler(Looper.getMainLooper())
@@ -75,7 +81,8 @@ class TabaaApp : Application() {
     }
 
     private fun event(m: Moonraker, a: Status, b: Status) {
-        if (b.active && store.follow && MonitorService.on == null) try { startForegroundService(Intent(this, MonitorService::class.java)) } catch (_: Exception) {}
+        Widget.keep(this, m); lapse.tick(m)
+        if (b.active && (store.follow || store.lapse) && MonitorService.on == null) try { startForegroundService(Intent(this, MonitorService::class.java)) } catch (_: Exception) {}
         MonitorService.on?.refresh(m)
         if (a.state.isEmpty() || a.file != b.file || !store.follow) return
         val f = b.file.substringAfterLast('/').removeSuffix(".gcode")
@@ -110,7 +117,8 @@ class MonitorService : Service() {
 
     fun refresh(m: Moonraker) {
         val s = m.s
-        if (!s.active && s.state.isNotEmpty() || !app.store.follow) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return }
+        if (app.lapse.busy) return
+        if (!s.active && s.state.isNotEmpty() || !app.store.follow && !app.store.lapse) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return }
         val key = "${s.state} ${(s.progress * 100).toInt()} ${s.layer} ${m.left()?.div(60)?.toInt()}"
         if (key != last) { last = key; getSystemService(NotificationManager::class.java).notify(1, build(m)) }
     }

@@ -3,6 +3,8 @@ package app.tabaa
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
@@ -30,9 +32,9 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import javax.net.SocketFactory
 
-data class Printer(val id: String, val name: String, val host: String, val port: Int = 7125, val key: String = "", val small: Boolean = true, val preset: String = "") {
-    fun json() = JSONObject().put("id", id).put("name", name).put("host", host).put("port", port).put("key", key).put("small", small).put("preset", preset)
-    companion object { fun of(j: JSONObject) = Printer(j.getString("id"), j.getString("name"), j.getString("host"), j.optInt("port", 7125), j.optString("key"), j.optBoolean("small", true), j.optString("preset")) }
+data class Printer(val id: String, val name: String, val host: String, val port: Int = 7125, val key: String = "", val small: Boolean = true, val preset: String = "", val away: String = "") { // away: the relay on the home computer, reached over Tailscale
+    fun json() = JSONObject().put("id", id).put("name", name).put("host", host).put("port", port).put("key", key).put("small", small).put("preset", preset).put("away", away)
+    companion object { fun of(j: JSONObject) = Printer(j.getString("id"), j.getString("name"), j.getString("host"), j.optInt("port", 7125), j.optString("key"), j.optBoolean("small", true), j.optString("preset"), j.optString("away")) }
 }
 
 /** Asks for small network packets: some printers' Wi-Fi loses every big one, and then nothing but short replies gets through. */
@@ -87,14 +89,18 @@ class Moonraker(val p: Printer) {
     private val raw = JSONObject()
     private var metaFor = ""
 
-    private fun url(path: String) = "http://${p.host}:${p.port}$path"
+    /** Connected through the home computer instead of directly. */
+    var remote by mutableStateOf(false); private set
+    private val awayHost = p.away.substringBefore(':'); private val awayPort = p.away.substringAfter(':', "").toIntOrNull() ?: 7125
+    private fun url(path: String) = if (remote) "http://$awayHost:$awayPort$path" else "http://${p.host}:${p.port}$path"
     private fun request(url: String) = Request.Builder().url(url).apply { if (p.key.isNotEmpty()) header("X-Api-Key", p.key) }
 
     fun open() {
         if (closed) return
         if (url("/").toHttpUrlOrNull() == null) { link = Link.OFFLINE; error = tr("عنوان الطابعة غير صحيح", "The printer address is not valid"); return }
         link = if (tries == 0) Link.CONNECTING else link
-        ws = http.newWebSocket(request(url("/websocket")).build(), object : WebSocketListener() {
+        remote = p.away.isNotEmpty() && tries % 2 == 1 // at home first, then through the home computer, and so on
+        ws = (if (p.away.isEmpty()) http else http.newBuilder().connectTimeout(if (remote) 6 else 3, TimeUnit.SECONDS).build()).newWebSocket(request(url("/websocket")).build(), object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) { ui.post { if (webSocket === ws) scope.launch { begin() } } }
             override fun onMessage(webSocket: WebSocket, text: String) { val j = JSONObject(text); ui.post { if (webSocket === ws) message(j) } }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { ui.post { lost(webSocket, if (response?.code == 401) tr("الطابعة تطلب مفتاح API", "The printer asks for an API key") else "") } }
@@ -104,9 +110,10 @@ class Moonraker(val p: Printer) {
 
     private fun lost(w: WebSocket, why: String) {
         if (w !== ws || closed) return
-        ws = null; link = Link.OFFLINE; error = why
+        val first = p.away.isNotEmpty() && tries == 0
+        ws = null; link = if (first) Link.CONNECTING else Link.OFFLINE; error = why
         waiting.values.forEach { it.completeExceptionally(IOException("offline")) }; waiting.clear()
-        val wait = minOf(30_000L, 1500L shl minOf(tries++, 5))
+        val wait = if (first) 50L else minOf(30_000L, 1500L shl minOf(if (p.away.isEmpty()) tries else tries / 2, 5)); tries++
         ui.postDelayed({ if (ws == null) open() }, wait)
     }
 
@@ -242,7 +249,7 @@ class Moonraker(val p: Printer) {
 
     /** Shows the camera until cancelled. Addresses without a host may be behind the web page or on the camera's own port. */
     suspend fun watch(cam: Cam, frame: (Bitmap) -> Unit) {
-        fun full(u: String) = if (u.startsWith("http")) listOf(u) else listOf("http://${p.host}:8080/" + (if ('?' in u) "?" + u.substringAfter('?') else ""), "http://${p.host}:4408$u", "http://${p.host}$u", "http://${p.host}:4409$u")
+        fun full(u: String): List<String> = if (remote) listOf("http://$awayHost:${awayPort + 1}/" + if (u.startsWith("http")) u.substringAfter("://").substringAfter('/', "") else if ('?' in u) "?" + u.substringAfter('?') else "") else if (u.startsWith("http")) listOf(u) else listOf("http://${p.host}:8080/" + (if ('?' in u) "?" + u.substringAfter('?') else ""), "http://${p.host}:4408$u", "http://${p.host}$u", "http://${p.host}:4409$u")
         var good: String? = null
         while (true) {
             for (u in good?.let { listOf(it) } ?: full(cam.stream.ifEmpty { cam.snapshot })) {
@@ -270,22 +277,34 @@ class Moonraker(val p: Printer) {
         }
     }
 
+    /** One picture from the camera. */
+    suspend fun shot(cam: Cam): Bitmap? = withTimeoutOrNull(15_000) { coroutineScope { val got = CompletableDeferred<Bitmap>(); val j = launch { watch(cam) { got.complete(it) } }; try { got.await() } finally { j.cancel() } } }
+
     companion object {
-        /** Looks for Moonraker at every address of the home network. */
-        suspend fun scan(cm: ConnectivityManager, found: (Printer) -> Unit) = withContext(Dispatchers.IO) {
-            val own = cm.getLinkProperties(cm.activeNetwork)?.linkAddresses?.mapNotNull { it.address as? Inet4Address }?.firstOrNull { it.isSiteLocalAddress } ?: return@withContext
-            val base = own.hostAddress!!.substringBeforeLast('.')
-            val c = OkHttpClient.Builder().socketFactory(SmallPackets).connectTimeout(1500, TimeUnit.MILLISECONDS).readTimeout(4, TimeUnit.SECONDS).build()
-            val gate = kotlinx.coroutines.sync.Semaphore(48)
-            coroutineScope { (1..254).forEach { n -> launch { gate.acquire(); try {
-                c.newCall(Request.Builder().url("http://$base.$n:7125/printer/info").build()).execute().use { r ->
-                    val t = r.body!!.string()
-                    if (r.code == 401 || "hostname" in t || "klippy" in t.lowercase()) {
-                        val host = try { JSONObject(t).getJSONObject("result").getString("hostname") } catch (_: Exception) { "Klipper" }
-                        withContext(Dispatchers.Main) { found(Printer("", host, "$base.$n")) }
-                    }
-                }
-            } catch (_: IOException) {} finally { gate.release() } } } }
+        class Home(val net: Network, val own: Int, val first: Int, val last: Int, val text: String)
+        private fun ip(n: Int) = "${n ushr 24}.${n shr 16 and 255}.${n shr 8 and 255}.${n and 255}"
+
+        /** The Wi-Fi or cable networks, also while a VPN such as Tailscale is on: then the "active" network is the VPN, and the printer is not there. */
+        @Suppress("DEPRECATION") fun homes(cm: ConnectivityManager): List<Home> = cm.allNetworks.toList().filter { n -> cm.getNetworkCapabilities(n)?.let { (it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || it.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) && !it.hasTransport(NetworkCapabilities.TRANSPORT_VPN) } == true }
+            .flatMap { n -> cm.getLinkProperties(n)?.linkAddresses.orEmpty().mapNotNull { a -> val v4 = a.address as? Inet4Address ?: return@mapNotNull null
+                val own = v4.address.fold(0) { x, b -> (x shl 8) or (b.toInt() and 255) }; val bits = a.prefixLength.coerceIn(21, 30); val mask = -1 shl (32 - bits) // home networks can be larger than 254 addresses
+                Home(n, own, (own and mask) + 1, (own or mask.inv()) - 1, "${ip(own and mask)}/$bits") } }
+
+        /** Looks for Moonraker at every address of the home network, nearest first. */
+        suspend fun scan(cm: ConnectivityManager, step: (Float) -> Unit, found: (Printer) -> Unit) = withContext(Dispatchers.IO.limitedParallelism(160)) {
+            val all = homes(cm).flatMap { h -> (h.first..h.last).sortedBy { kotlin.math.abs(it - h.own) }.map { h to it } }; val done = AtomicInteger()
+            coroutineScope { all.forEach { (h, n) -> launch {
+                val name = ask(h.net, ip(n)); val d = done.incrementAndGet()
+                if (name != null || d % 16 == 0) withContext(Dispatchers.Main) { step(d.toFloat() / all.size); if (name != null) found(Printer("", name, ip(n))) }
+            } } }
         }
+        /** The printer's name if Moonraker answers at this address. */
+        private fun ask(net: Network, host: String): String? = try {
+            SmallPackets.createSocket().use { k -> try { net.bindSocket(k) } catch (_: IOException) {} // some VPNs forbid it, but still leave home addresses alone
+                k.connect(InetSocketAddress(host, 7125), 2500); k.soTimeout = 6000
+                k.getOutputStream().write("GET /printer/info HTTP/1.1\r\nHost: $host\r\nConnection: close\r\n\r\n".toByteArray())
+                val t = String(k.getInputStream().readBytes().let { if (it.size > 20_000) it.copyOf(20_000) else it })
+                when { "\"hostname\"" in t -> Regex("\"hostname\":\\s*\"([^\"]*)\"").find(t)?.groupValues?.get(1)?.ifEmpty { null } ?: "Klipper"; "klippy" in t.lowercase() || t.startsWith("HTTP/1.1 401") -> "Klipper"; else -> null } }
+        } catch (_: IOException) { null }
     }
 }
