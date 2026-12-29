@@ -7,7 +7,7 @@ PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 7125
 S = {"webhooks": {"state": "ready", "state_message": "Printer is ready"}, "print_stats": {"filename": "", "total_duration": 0.0, "print_duration": 0.0, "filament_used": 0.0, "state": "standby", "message": "", "info": {"total_layer": None, "current_layer": None}},
      "virtual_sdcard": {"progress": 0.0, "is_active": False, "layer": 0, "layer_count": 0}, "display_status": {"progress": 0.0}, "extruder": {"temperature": 28.0, "target": 0.0}, "heater_bed": {"temperature": 27.0, "target": 0.0},
      "gcode_move": {"speed_factor": 1.0, "extrude_factor": 1.0, "homing_origin": [0, 0, 0, 0], "gcode_position": [0, 0, 0, 0]}, "toolhead": {"homed_axes": ""}, "exclude_object": {"objects": [], "excluded_objects": [], "current_object": None},
-     "output_pin fan0": {"value": 0.0}, "filament_switch_sensor filament_sensor": {"filament_detected": True, "enabled": True}, "bed_mesh": {}, "gcode_macro PRIME": {}, "gcode_macro BED_MESH": {}, "gcode_macro _HIDDEN": {}}
+     "output_pin fan0": {"value": 0.0}, "filament_switch_sensor filament_sensor": {"filament_detected": True, "enabled": True}, "bed_mesh": {}, "gcode_macro PRIME": {}, "gcode_macro PRINTER_PARAM": {"fan0_min": 140}, "gcode_macro G29": {}, "gcode_macro BED_MESH": {}, "gcode_macro _HIDDEN": {}}
 FILES, META, THUMB, WS, LOG = {}, {}, {}, set(), []
 def thumb():
     im = Image.new("RGBA", (300, 300)); d = ImageDraw.Draw(im)
@@ -30,7 +30,7 @@ async def send(o):
         except Exception: WS.discard(w)
 def start(n):
     ps = S["print_stats"]; ps.update(filename=n, state="printing", print_duration=0.0, total_duration=0.0); lc = META[n].get("layer_count", 100)
-    S["virtual_sdcard"].update(progress=0.0, is_active=True, layer=0, layer_count=lc); S["extruder"]["target"] = 220.0; S["heater_bed"]["target"] = 60.0; S["output_pin fan0"]["value"] = .6; S["toolhead"]["homed_axes"] = "xyz"
+    S["virtual_sdcard"].update(progress=0.0, is_active=True, layer=0, layer_count=lc); S["extruder"]["target"] = 220.0; S["heater_bed"]["target"] = 60.0; S["output_pin fan0"]["value"] = (140 + 115 * .6) / 255; S["toolhead"]["homed_axes"] = "xyz"
     S["exclude_object"].update(objects=[{"name": "CUP.STL_ID_0_COPY_0"}, {"name": "LID.STL_ID_1_COPY_0"}], excluded_objects=[], current_object="CUP.STL_ID_0_COPY_0")
 def gcode(l):
     LOG.append(l)
@@ -38,7 +38,7 @@ def gcode(l):
         if m := re.match(r"SET_HEATER_TEMPERATURE HEATER=(\w+) TARGET=([\d.]+)", x): S[m[1]]["target"] = float(m[2])
         elif m := re.match(r"M220 S(\d+)", x): S["gcode_move"]["speed_factor"] = int(m[1]) / 100
         elif m := re.match(r"M221 S(\d+)", x): S["gcode_move"]["extrude_factor"] = int(m[1]) / 100
-        elif m := re.match(r"M106 S(\d+)", x): S["output_pin fan0"]["value"] = int(m[1]) / 255
+        elif m := re.match(r"M106 S(\d+)", x): S["output_pin fan0"]["value"] = (140 + 115 / 255 * int(m[1])) / 255 if int(m[1]) else 0.0  # as the KE does
         elif m := re.match(r"SET_GCODE_OFFSET Z_ADJUST=(-?[\d.]+)", x): S["gcode_move"]["homing_origin"] = [0, 0, round(S["gcode_move"]["homing_origin"][2] + float(m[1]), 3), 0]
         elif m := re.match(r"EXCLUDE_OBJECT NAME=(.+)", x): S["exclude_object"]["excluded_objects"] = S["exclude_object"]["excluded_objects"] + [m[1]]
         elif x == "G28": S["toolhead"]["homed_axes"] = "xyz"

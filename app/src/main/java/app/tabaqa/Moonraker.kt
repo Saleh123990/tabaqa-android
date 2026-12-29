@@ -147,7 +147,7 @@ class Moonraker(val p: Printer) {
         }
         val have = (call("printer.objects.list") as JSONObject).getJSONArray("objects").strings()
         macros = have.filter { it.startsWith("gcode_macro ") }.map { it.removePrefix("gcode_macro ") }.filter { !it.startsWith("_") }.sorted()
-        val want = listOf("webhooks", "print_stats", "virtual_sdcard", "display_status", "extruder", "heater_bed", "gcode_move", "toolhead", "exclude_object", "fan", "output_pin fan0")
+        val want = listOf("webhooks", "print_stats", "virtual_sdcard", "display_status", "extruder", "heater_bed", "gcode_move", "toolhead", "exclude_object", "fan", "output_pin fan0", "gcode_macro PRINTER_PARAM")
         val objects = JSONObject(); (want.filter { it in have } + have.filter { it.startsWith("filament_") }).forEach { objects.put(it, JSONObject.NULL) }
         val now = call("printer.objects.subscribe", JSONObject().put("objects", objects)) as JSONObject
         raw.keys().asSequence().toList().forEach { raw.remove(it) }
@@ -193,7 +193,7 @@ class Moonraker(val p: Printer) {
             layer = info?.num("current_layer")?.toInt() ?: sd?.num("layer")?.toInt() ?: 0, layers = info?.num("total_layer")?.toInt() ?: sd?.num("layer_count")?.toInt() ?: 0,
             z = gm?.optJSONArray("gcode_position")?.optDouble(2, 0.0) ?: 0.0, nozzle = o("extruder")?.num("temperature"), nozzleTarget = o("extruder")?.num("target") ?: 0.0,
             bed = o("heater_bed")?.num("temperature"), bedTarget = o("heater_bed")?.num("target") ?: 0.0, speed = gm?.num("speed_factor") ?: 1.0, flow = gm?.num("extrude_factor") ?: 1.0,
-            fan = o("fan")?.num("speed") ?: o("output_pin fan0")?.num("value"), zOffset = gm?.optJSONArray("homing_origin")?.optDouble(2, 0.0) ?: 0.0, homed = o("toolhead")?.optString("homed_axes") ?: "",
+            fan = o("fan")?.num("speed") ?: o("output_pin fan0")?.num("value")?.let { v -> val low = (o("gcode_macro PRINTER_PARAM")?.num("fan0_min") ?: 0.0) / 255; if (v < .004) 0.0 else if (low in .001.. .99) ((v - low) / (1 - low)).coerceIn(0.0, 1.0) else v }, // Creality lifts 1..100% to fan0_min..255 zOffset = gm?.optJSONArray("homing_origin")?.optDouble(2, 0.0) ?: 0.0, homed = o("toolhead")?.optString("homed_axes") ?: "",
             filament = if (sensors.isEmpty()) null else sensors.all { it.optBoolean("filament_detected") }, used = ps?.num("filament_used") ?: 0.0,
             objects = ex?.optJSONArray("objects")?.objects()?.map { it.optString("name") } ?: emptyList(), excluded = ex?.optJSONArray("excluded_objects")?.strings() ?: emptyList(), current = ex?.optString("current_object")?.takeIf { it != "null" } ?: "",
         )
