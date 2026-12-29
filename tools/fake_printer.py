@@ -7,7 +7,7 @@ PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 7125
 S = {"webhooks": {"state": "ready", "state_message": "Printer is ready"}, "print_stats": {"filename": "", "total_duration": 0.0, "print_duration": 0.0, "filament_used": 0.0, "state": "standby", "message": "", "info": {"total_layer": None, "current_layer": None}},
      "virtual_sdcard": {"progress": 0.0, "is_active": False, "layer": 0, "layer_count": 0}, "display_status": {"progress": 0.0}, "extruder": {"temperature": 28.0, "target": 0.0}, "heater_bed": {"temperature": 27.0, "target": 0.0},
      "gcode_move": {"speed_factor": 1.0, "extrude_factor": 1.0, "homing_origin": [0, 0, 0, 0], "gcode_position": [0, 0, 0, 0]}, "toolhead": {"homed_axes": ""}, "exclude_object": {"objects": [], "excluded_objects": [], "current_object": None},
-     "output_pin fan0": {"value": 0.0}, "filament_switch_sensor filament_sensor": {"filament_detected": True, "enabled": True}, "gcode_macro PRIME": {}, "gcode_macro BED_MESH": {}, "gcode_macro _HIDDEN": {}}
+     "output_pin fan0": {"value": 0.0}, "filament_switch_sensor filament_sensor": {"filament_detected": True, "enabled": True}, "bed_mesh": {}, "gcode_macro PRIME": {}, "gcode_macro BED_MESH": {}, "gcode_macro _HIDDEN": {}}
 FILES, META, THUMB, WS, LOG = {}, {}, {}, set(), []
 def thumb():
     im = Image.new("RGBA", (300, 300)); d = ImageDraw.Draw(im)
@@ -44,7 +44,7 @@ def gcode(l):
         elif x == "G28": S["toolhead"]["homed_axes"] = "xyz"
 def rpc(m, p):
     if m == "server.info": return {"klippy_connected": True, "klippy_state": S["webhooks"]["state"]}
-    if m == "printer.info": return {"state": "ready", "state_message": "Printer is ready", "hostname": "FakeKE"}
+    if m == "printer.info": return {**S["webhooks"], "hostname": "FakeKE"}
     if m == "printer.objects.list": return {"objects": list(S)}
     if m == "printer.objects.subscribe": return {"eventtime": 1, "status": {k: S[k] for k in p["objects"] if k in S}}
     if m == "server.temperature_store": return {"extruder": {"temperatures": [28 + i / 10 for i in range(600)]}, "heater_bed": {"temperatures": [27 + i / 30 for i in range(600)]}}
