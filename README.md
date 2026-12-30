@@ -54,6 +54,12 @@ The release is signed with `~/.android/tabaa.keystore`. Without that key, update
 
 Do not resize the 3D view while it draws (see `View3D.free`): GLSurfaceView can lock up the app for good.
 
+## من صنعه / Credits
+
+صنع هذا البرنامج صالح (Saleh123990) بالتعاون مع Claude، نموذج الذكاء الاصطناعي من شركة Anthropic. الفكرة والقرارات والتجربة لصالح، والكود كُتب بمساعدة Claude. المشروع مستقل، وليس منتجا من Anthropic ولا معتمدا منها.
+
+Made by Saleh (Saleh123990) together with Claude, Anthropic's AI model. The idea, the decisions and the testing are Saleh's; the code was written with Claude's help. This is an independent project, not a product of Anthropic and not endorsed by it.
+
 ## Licence
 
 AGPL-3.0, because the slicing engine is OrcaSlicer (AGPL-3.0, from Bambu Studio, PrusaSlicer and Slic3r). Whoever receives the app must be able to get this source. The other works inside are listed in `app/src/main/assets/licenses/Libraries.txt` (made by `tools/licences.py`). OpenSSL is left out on purpose: the old licence of its 1.1.1 does not go with the AGPL. Nothing here comes from OctoApp or from other Android slicers.
